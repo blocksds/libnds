@@ -34,10 +34,14 @@ typedef struct {
     uint16_t file_index;
 } nitrofs_file_t;
 
+#define DIRENT_FILE_SIZES_CACHE_AMOUNT 0x10
+
 typedef struct
 {
     // sector size + maximum directory entry size (1 + 127 + 2) + round up to 4
     uint8_t buffer[0x200 + 132];
+    // cache of the start + end pair for file entries
+    uint32_t sizes_buffer[DIRENT_FILE_SIZES_CACHE_AMOUNT * 2];
     // card offset
     uint32_t offset;
     // buffer position
@@ -51,7 +55,9 @@ typedef struct
     // parent directory
     uint16_t dir_parent;
     // dotdot offset
-    int16_t dotdot_offset;
+    int8_t dotdot_offset;
+    // sizes offset
+    uint8_t starting_file_offsets_offset;
 } nitrofs_dir_state_t;
 
 // Forward declarations

@@ -141,6 +141,7 @@ static bool nitrofs_dir_state_init(nitrofs_dir_state_t *state, uint16_t dir)
     // Create dot and dot-dot entries for subdirectories.
     state->dotdot_offset = dir == 0xF000 ? 0 : -2;
 #endif
+    state->starting_file_offsets_offset = state->file_index % DIRENT_FILE_SIZES_CACHE_AMOUNT;
 
     if (nitrofs_local.fd == -1)
     {
@@ -151,6 +152,9 @@ static bool nitrofs_dir_state_init(nitrofs_dir_state_t *state, uint16_t dir)
 
     state->buffer[state->position] = 0;
     nitrofs_read_internal(state->buffer, state->offset, 512);
+
+    nitrofs_read_internal(state->sizes_buffer, nitrofs_local.fat_offset + (state->file_index * 8), DIRENT_FILE_SIZES_CACHE_AMOUNT * 8);
+
     return state->buffer[state->position] != 0;
 }
 
@@ -182,6 +186,10 @@ static bool nitrofs_dir_state_next(nitrofs_dir_state_t *state)
             state->sector_offset = next_sector_offset;
             nitrofs_read_internal(state->buffer + next_sector_offset, state->offset, 512);
             state->position &= 3;
+        }
+        if (!(type & 0x80) && (state->file_index % DIRENT_FILE_SIZES_CACHE_AMOUNT) == state->starting_file_offsets_offset)
+        {
+            nitrofs_read_internal(state->sizes_buffer, nitrofs_local.fat_offset + (state->file_index * 8), DIRENT_FILE_SIZES_CACHE_AMOUNT * 8);
         }
     }
 
@@ -301,7 +309,7 @@ void nitrofs_rewinddir(DIR *dirp)
 static int nitrofs_readdir_internal(nitrofs_dir_state_t *state, struct libnds_dirent *libnds_ent)
 {
     struct dirent *ent = &(libnds_ent->dirent);
-	libnds_ent->fat_attributes = ATTR_READONLY;
+    libnds_ent->fat_attributes = ATTR_READONLY;
 #ifdef ENABLE_DOTDOT_EMULATION
     // Emit dot and dot-dot entries, if requested.
     if (state->dotdot_offset < 0)
@@ -345,10 +353,11 @@ static int nitrofs_readdir_internal(nitrofs_dir_state_t *state, struct libnds_di
     }
     else
     {
-        nitrofs_file_t f;
-        nitrofs_read_internal(&f, nitrofs_local.fat_offset + (ent->d_ino * 8), 8);
         ent->d_type = DT_REG;
-		libnds_ent->file_size = f.endofs - f.offset;
+        uint8_t off = ent->d_ino % DIRENT_FILE_SIZES_CACHE_AMOUNT;
+        uint32_t offset = state->sizes_buffer[off * 2];
+        uint32_t endofs = state->sizes_buffer[off * 2 + 1];
+        libnds_ent->file_size = endofs - offset;
     }
 
     if (!nitrofs_dir_state_next(state))
