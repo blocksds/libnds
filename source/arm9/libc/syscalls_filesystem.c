@@ -898,9 +898,10 @@ struct dirent *readdir(DIR *dirp)
         return NULL;
     }
 
-    struct dirent *ent = &(dirp->dirent);
-    memset(ent, 0, sizeof(struct dirent));
-    ent->d_reclen = sizeof(struct dirent);
+    struct libnds_dirent *libnds_ent = &(dirp->libnds_dirent);
+    struct dirent *ent = &(libnds_ent->dirent);
+    memset(libnds_ent, 0, sizeof(*libnds_ent));
+    ent->d_reclen = sizeof(*libnds_ent);
 
     struct dirent *(*fn)(DIR *);
 

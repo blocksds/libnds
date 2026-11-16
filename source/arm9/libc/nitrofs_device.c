@@ -298,8 +298,10 @@ void nitrofs_rewinddir(DIR *dirp)
     dirp->index = INDEX_NO_ENTRY;
 }
 
-static int nitrofs_readdir_internal(nitrofs_dir_state_t *state, struct dirent *ent)
+static int nitrofs_readdir_internal(nitrofs_dir_state_t *state, struct libnds_dirent *libnds_ent)
 {
+    struct dirent *ent = &(libnds_ent->dirent);
+	libnds_ent->fat_attributes = ATTR_READONLY;
 #ifdef ENABLE_DOTDOT_EMULATION
     // Emit dot and dot-dot entries, if requested.
     if (state->dotdot_offset < 0)
@@ -318,6 +320,7 @@ static int nitrofs_readdir_internal(nitrofs_dir_state_t *state, struct dirent *e
             ent->d_ino = state->dir_parent;
         }
         ent->d_type = DT_DIR;
+        libnds_ent->fat_attributes |= ATTR_DIRECTORY;
         state->dotdot_offset++;
         return 0;
     }
@@ -333,8 +336,20 @@ static int nitrofs_readdir_internal(nitrofs_dir_state_t *state, struct dirent *e
     strncpy(ent->d_name, (const char *)(state->buffer + state->position + 1), len);
     ent->d_name[sizeof(ent->d_name) - 1] = '\0';
 
-    ent->d_type = (type & 0x80) ? DT_DIR : DT_REG;
     ent->d_ino = nitrofs_dir_state_index(state);
+
+    if (type & 0x80)
+    {
+        ent->d_type = DT_DIR;
+        libnds_ent->fat_attributes |= ATTR_DIRECTORY;
+    }
+    else
+    {
+        nitrofs_file_t f;
+        nitrofs_read_internal(&f, nitrofs_local.fat_offset + (ent->d_ino * 8), 8);
+        ent->d_type = DT_REG;
+		libnds_ent->file_size = f.endofs - f.offset;
+    }
 
     if (!nitrofs_dir_state_next(state))
         return -1;
@@ -350,10 +365,11 @@ struct dirent *nitrofs_readdir(DIR *dirp)
         return NULL;
     }
 
-    struct dirent *ent = &(dirp->dirent);
+    struct libnds_dirent *libnds_ent = &(dirp->libnds_dirent);
+    struct dirent *ent = &(libnds_ent->dirent);
 
     nitrofs_dir_state_t *dp = dirp->dp;
-    if (nitrofs_readdir_internal(dp, ent))
+    if (nitrofs_readdir_internal(dp, libnds_ent))
     {
         dirp->index = INDEX_END_OF_DIRECTORY;
         return NULL;

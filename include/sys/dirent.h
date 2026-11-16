@@ -18,10 +18,19 @@ extern "C" {
 
 #define MAXNAMLEN NAME_MAX
 
+struct libnds_dirent {
+    // POSIX compliant directory entry.
+    struct dirent dirent;
+
+    // libnds's extended fields
+    off_t file_size;
+    uint8_t fat_attributes;
+};
+
 struct __dirstream
 {
     // Buffer containing the returned directory entry.
-    struct dirent dirent;
+    struct libnds_dirent libnds_dirent;
 
     // Pointer to native directory structure.
     void *dp;

@@ -610,7 +610,8 @@ struct dirent *fat_readdir(DIR *dirp)
 
     dirp->index++;
 
-    struct dirent *ent = &(dirp->dirent);
+    struct libnds_dirent *libnds_ent = &(dirp->libnds_dirent);
+    struct dirent *ent = &(libnds_ent->dirent);
     ent->d_off = dirp->index;
     ent->d_ino = fno.fclust;
 
@@ -621,6 +622,9 @@ struct dirent *fat_readdir(DIR *dirp)
         ent->d_type = DT_DIR; // Directory
     else
         ent->d_type = DT_REG; // Regular file
+
+    libnds_ent->fat_attributes = fno.fattrib;
+    libnds_ent->file_size = fno.fsize;
 
     return ent;
 }
