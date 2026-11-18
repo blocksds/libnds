@@ -59,14 +59,14 @@ int scandir(const char *path, struct dirent ***names,
                 break;
             }
 
-            struct dirent *ent_copy = malloc(sizeof(struct dirent));
+            struct dirent *ent_copy = malloc(ent->d_reclen);
             if (ent_copy == NULL)
             {
                 free(new_names);
                 error = true;
                 break;
             }
-            memcpy(ent_copy, ent, sizeof(struct dirent));
+            memcpy(ent_copy, ent, ent->d_reclen);
 
             new_names[count++] = ent_copy;
             *names = new_names;
