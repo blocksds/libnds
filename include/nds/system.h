@@ -380,7 +380,7 @@ static inline void systemReboot(void)
 /// function.
 ///
 /// Note that it is recommended to call this function with interrupts disabled
-/// (REG_IME = 0).
+/// (`REG_IME = 0` or `enterCriticalSection()`).
 ///
 /// @param base
 ///     Vector base. Setting it to any non-zero value will use the default
