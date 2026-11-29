@@ -89,25 +89,11 @@ BEGIN_ASM_FUNC cothread_context_switch_to_scheduler itcm
     bx      lr
 
 
-BEGIN_ASM_FUNC cothread_context_thread_exit itcm
+// Assume that we're called from system mode
+BEGIN_ASM_FUNC cothread_context_load_scheduler itcm
 
-    // r0 = return value
-
-    // Get pointer to the current thread context
-    ldr     r1, =cothread_list_active
-    ldr     r1, [r1]
-
-    // Save return value in 'exit_code'
-    str     r0, [r1, #COTHREAD_INFO_EXIT_CODE_OFFSET]
-
-    // Mark the thread as ended
-    mov     r0, #COTHREAD_STATE_ENDED
-    strb    r0, [r1, #COTHREAD_INFO_STATE_OFFSET]
-
-    // Disable interrupts
-    mrs     r0, cpsr
-    orr     r0, r0, #CPSR_FLAG_IRQ_DIS
-    msr     cpsr, r0
+    // Disable interrupts before entering the scheduler
+    msr     cpsr, #(CPSR_FLAG_IRQ_DIS | CPSR_MODE_SYSTEM)
 
     // Load scheduler context
     ldr     r0, =cothread_scheduler_sp

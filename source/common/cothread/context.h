@@ -22,7 +22,15 @@ void cothread_context_thread_exit(uint32_t exit_code);
 // Yield from the scheduler and start/resume the active thread.
 void cothread_context_switch_to_active(void);
 
+// Loads the scheduler context without saving anything. This must be called from
+// CPU system mode.
+void cothread_context_load_scheduler(void);
+
 // Yields from the current thread and returns to the scheduler.
 void cothread_context_switch_to_scheduler(void);
+
+// This function is called when a thread function ends. The value returned by
+// the thread is used as argument of this function.
+void cothread_context_thread_exit(uint32_t exit_code);
 
 #endif // LIBNDS_CONTEXT_H__

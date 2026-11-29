@@ -958,6 +958,21 @@ void cothread_setup_time_slicing(int timer, uint16_t irqs_per_second)
 
 //-------------------------------------------------------------------
 
+ARM_CODE void ITCM_FUNC(cothread_context_thread_exit)(uint32_t exit_code)
+{
+    volatile cothread_info_t *ctx = cothread_list_active;
+
+    // Save return value
+    ctx->exit_code = exit_code;
+    // Mark the thread as ended
+    ctx->state = COTHREAD_STATE_ENDED;
+
+    // Return to the scheduler
+    cothread_context_load_scheduler();
+}
+
+//-------------------------------------------------------------------
+
 cothread_t cothread_get_current(void)
 {
     return (cothread_t)cothread_list_active;
