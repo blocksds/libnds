@@ -7,7 +7,7 @@
 
 #include <nds/cothread.h>
 
-void cothread_list_active_add_after_first_ctx(volatile cothread_info_t *ctx);
+void cothread_list_active_add_ctx(volatile cothread_info_t *ctx);
 
 cothread_t cothread_create_internal(cothread_info_t *ctx,
                                     int (*entrypoint)(void *), void *arg,

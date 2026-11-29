@@ -893,7 +893,7 @@ bool fifoInit(void)
 
     int oldIME = enterCriticalSection();
 
-    cothread_list_active_add_after_first_ctx(&fifo_thread_ctx);
+    cothread_list_active_add_ctx(&fifo_thread_ctx);
 
     // Setup interrupt handlers
     irqSet(IRQ_SEND_FIFO, fifoInternalSendInterrupt);

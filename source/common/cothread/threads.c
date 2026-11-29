@@ -184,39 +184,10 @@ static void free_anywhere(void *ptr)
 
 //-------------------------------------------------------------------
 
-// This can add new contexts to the list, but only after the first one. This is
-// useful when waking threads up. The functions that wake threads up are usually
-// called from other threads, and we don't want the first context in the list
-// to be replaced by anything (because it's the active thread, and it would
-// cause weird issues when returning to the scheduler!).
-// Internal function.
-void ITCM_FUNC(cothread_list_active_add_after_first_ctx)(volatile cothread_info_t *ctx)
-{
-    int8_t new_ctx_priority = ctx->priority;
-
-    volatile cothread_info_t *p = cothread_list_active;
-
-    while (1)
-    {
-        cothread_info_t *next = p->next;
-
-        if (next == NULL)
-            break;
-
-        if (next->priority < new_ctx_priority)
-            break;
-
-        p = next;
-    }
-
-    ctx->next = p->next;
-    p->next = (cothread_info_t *)ctx;
-}
-
 // This can add new contexts anywhere in the list, even if the list is empty or
-// before the first node of the list. This should only be used from the
-// scheduler, and when creating the initial main and sleep threads.
-static void ITCM_FUNC(cothread_list_active_add_ctx)(volatile cothread_info_t *ctx)
+// before the first node of the list. Note that the current active thread is in
+// `cothread_active`, not in this list.
+void ITCM_FUNC(cothread_list_active_add_ctx)(volatile cothread_info_t *ctx)
 {
     assert((REG_IME == 0) || (getCPSR() & CPSR_FLAG_IRQ_DIS));
 
@@ -236,7 +207,25 @@ static void ITCM_FUNC(cothread_list_active_add_ctx)(volatile cothread_info_t *ct
         return;
     }
 
-    cothread_list_active_add_after_first_ctx(ctx);
+    // Add context to the list after the first one.
+
+    volatile cothread_info_t *p = cothread_list_active;
+
+    while (1)
+    {
+        cothread_info_t *next = p->next;
+
+        if (next == NULL)
+            break;
+
+        if (next->priority < new_ctx_priority)
+            break;
+
+        p = next;
+    }
+
+    ctx->next = p->next;
+    p->next = (cothread_info_t *)ctx;
 }
 
 static void ITCM_FUNC(cothread_list_active_remove_first_ctx)(void)
@@ -494,7 +483,7 @@ cothread_t cothread_create_priority_manual(int (*entrypoint)(void *), void *arg,
 
     // Add main thread to the list of active threads
     int oldIME = enterCriticalSection();
-    cothread_list_active_add_after_first_ctx(ctx);
+    cothread_list_active_add_ctx(ctx);
     leaveCriticalSection(oldIME);
 
     return id;
@@ -852,7 +841,7 @@ ARM_CODE void ITCM_FUNC(cothread_send_irq)(uint32_t irq_mask)
         {
             // TODO: Optimize removing so that we don't need a doubly linked list
             cothread_list_waiting_remove_ctx(ctx);
-            cothread_list_active_add_after_first_ctx(ctx);
+            cothread_list_active_add_ctx(ctx);
             ctx->state = COTHREAD_STATE_ACTIVE;
             handled = true;
         }
@@ -883,7 +872,7 @@ ARM_CODE void ITCM_FUNC(cothread_send_irq_aux)(uint32_t irq_mask)
         {
             // TODO: Optimize removing so that we don't need a doubly linked list
             cothread_list_waiting_remove_ctx(ctx);
-            cothread_list_active_add_after_first_ctx(ctx);
+            cothread_list_active_add_ctx(ctx);
             ctx->state = COTHREAD_STATE_ACTIVE;
             handled = true;
         }
@@ -911,7 +900,7 @@ void ITCM_FUNC(cothread_send_signal)(uint32_t signal_id)
         {
             // TODO: Optimize removing so that we don't need a doubly linked list
             cothread_list_waiting_remove_ctx(ctx);
-            cothread_list_active_add_after_first_ctx(ctx);
+            cothread_list_active_add_ctx(ctx);
             ctx->state = COTHREAD_STATE_ACTIVE;
         }
 
@@ -1007,6 +996,9 @@ ARM_CODE static int ITCM_FUNC(cothread_scheduler_start)(void)
         // Mark it as active and switch to its TLS space
         cothread_set_active_thread(ctx);
 
+        // Remove it from the list
+        cothread_list_active_remove_first_ctx();
+
         // Jump to the thread
         cothread_context_switch_to_active();
 
@@ -1015,11 +1007,9 @@ ARM_CODE static int ITCM_FUNC(cothread_scheduler_start)(void)
         cothread_check_canaries(ctx);
 #endif
 
-        // Whenever we finish executing a thread, add it to the right list. Even
-        // if the thread is still active, it needs to be removed from the list
-        // and added back to it in the right place according to its priority.
-
-        cothread_list_active_remove_first_ctx();
+        // Whenever we finish executing a thread, add it to the right list. If
+        // the thread is still active, add it back to the list in the right
+        // place according to its priority.
 
         if (ctx->state == COTHREAD_STATE_WAITING)
         {
