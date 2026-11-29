@@ -16,9 +16,8 @@
 void cothread_context_initialize(cothread_info_t *ctx, void *sp_top,
                                  int (*user_entrypoint)(void*), void *arg);
 
-// System entrypoint for threads. It loads the argument stored in the context
-// and jumps to the user entrypoint.
-void cothread_context_entrypoint(void);
+// This is called when a function thread returns
+void cothread_context_thread_exit(uint32_t exit_code);
 
 // Yield from the scheduler and start/resume the active thread.
 void cothread_context_switch_to_active(void);

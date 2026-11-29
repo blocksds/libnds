@@ -89,17 +89,7 @@ BEGIN_ASM_FUNC cothread_context_switch_to_scheduler itcm
     bx      lr
 
 
-BEGIN_ASM_FUNC cothread_context_entrypoint itcm
-
-    // r0 = arg
-    // r5 = user entrypoint
-
-#ifdef ARM9
-    blx     r5
-#else
-    mov     lr, pc // Load return address (current + 8)
-    bx      r5     // Jump to entrypoint
-#endif
+BEGIN_ASM_FUNC cothread_context_thread_exit itcm
 
     // r0 = return value
 
