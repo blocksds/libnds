@@ -12,21 +12,18 @@
 // lr. This is done so that calls to this function are very fast.
 //
 // For the most part, this function is used from user code, which is normally
-// written in Thumb. Also, there is no point in placing this code in ITCM
-// because any code located in main RAM will need to call a veneer to jump to
-// this routine. It's better to place it in regular RAM.
+// written in Thumb.
 //
-// Note: Using TLS from an interrupt handler is problematic. The code uses the
-// TLS area of the thread that was interrupted, which may cause weird issues.
-// Even when interrupts are nested, the same TLS area is used. In debug builds
-// we need to check if this function is called from an interrupt handler to
-// detect this situation. The check makes the function twice as slow, so it
-// isn't a good idea to keep it in release builds for now.
+// IRQ handlers don't have TLS. The function crashes with an error message if
+// it's accidentally called from an IRQ handler. The reason is that allowing TLS
+// usage can cause hangs. For example, if `malloc()` is used, but the `malloc()`
+// mutex is taken, it will try to yield until the mutex is available, but it
+// isn't possible to yield from an IRQ handler and the application will hang.
 
     .syntax  unified
     .arm
 
-BEGIN_ASM_FUNC __aeabi_read_tp
+BEGIN_ASM_FUNC __aeabi_read_tp itcm
 
     // Check this in debug and release builds of libnds. It's very easy to use
     // TLS from an interrupt context, which can cause memory corruption issues,
@@ -36,18 +33,19 @@ BEGIN_ASM_FUNC __aeabi_read_tp
     mrs     r0, cpsr
     and     r0, r0, #CPSR_MODE_MASK
     cmp     r0, #CPSR_MODE_SYSTEM
-    beq     inside_thread
+    bne     __aeabi_read_tp_from_irq
+
+    ldr     r0, =__tls
+    ldr     r0, [r0]
+    bx      lr
+
+    // Keep this error handler in main RAM, not ITCM
+BEGIN_ASM_FUNC __aeabi_read_tp_from_irq
 
     // Jump to libndsCrash(), which should never return
     ldr     r0, =__aeabi_read_tp_error_msg
     ldr     r1, =libndsCrash
     bx      r1
-
-inside_thread:
-
-    ldr     r0, =__tls
-    ldr     r0, [r0]
-    bx      lr
 
 __aeabi_read_tp_error_msg:
     .asciz "Using TLS outside of a thread"
