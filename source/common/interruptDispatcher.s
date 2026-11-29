@@ -264,7 +264,7 @@ check_return:
 
     // Save context of the active thread
 
-    ldr     r0, =cothread_list_active
+    ldr     r0, =cothread_active
     ldr     r0, [r0] // The CPU state is right at the start of the context
 
     add     r0, #COTHREAD_INFO_CPU_R4_OFFSET // Skip r0-r3 for now

@@ -80,10 +80,13 @@ static cothread_info_t DTCM_BSS_VAR(sleep_thread_ctx) = { 0 };
 ALIGN(8) static uint8_t DTCM_BSS_VAR(sleep_stack)[192];
 
 // Linked lists of threads. The first entry in cothread_list_active is the
-// active thread.
-volatile cothread_info_t *DTCM_BSS_VAR(cothread_list_active);
-volatile cothread_info_t *DTCM_BSS_VAR(cothread_list_waiting);
-volatile cothread_info_t *DTCM_BSS_VAR(cothread_list_finished);
+// next active thread.
+static volatile cothread_info_t *DTCM_BSS_VAR(cothread_list_active);
+static volatile cothread_info_t *DTCM_BSS_VAR(cothread_list_waiting);
+static volatile cothread_info_t *DTCM_BSS_VAR(cothread_list_finished);
+
+// Current active thread
+volatile cothread_info_t *DTCM_BSS_VAR(cothread_active);
 
 bool cothread_preemption_enabled = false;
 
@@ -147,6 +150,13 @@ void *ITCM_DATA_VAR(__tls) = (char *)NULL - TCB_SIZE;
 static inline void set_tls(void *tls)
 {
     __tls = (uint8_t *)tls - TCB_SIZE;
+}
+
+static inline void cothread_set_active_thread(volatile cothread_info_t *ctx)
+{
+    cothread_active = ctx;
+
+    set_tls(ctx->tls);
 }
 
 //-------------------------------------------------------------------
@@ -499,7 +509,7 @@ cothread_t cothread_create_manual(int (*entrypoint)(void *), void *arg,
                                   uint16_t flags)
 {
     // Inherit the priority of the parent thread
-    int8_t priority = cothread_list_active->priority;
+    int8_t priority = cothread_active->priority;
 
     return cothread_create_priority_manual(entrypoint, arg, stack_base, stack_size,
                                            priority, flags);
@@ -556,7 +566,7 @@ cothread_t cothread_create(int (*entrypoint)(void *), void *arg,
                            size_t stack_size, uint16_t flags)
 {
     // Inherit the priority of the parent thread
-    int8_t priority = cothread_list_active->priority;
+    int8_t priority = cothread_active->priority;
 
     return cothread_create_priority(entrypoint, arg, stack_size, priority, flags);
 }
@@ -714,7 +724,7 @@ void ITCM_FUNC(cothread_yield_irq)(uint32_t mask)
     // destination list.
     cpsrDisableInterrupts();
 
-    volatile cothread_info_t *ctx = cothread_list_active;
+    volatile cothread_info_t *ctx = cothread_active;
 
     if (unhandled_irq_mask & mask)
     {
@@ -745,7 +755,7 @@ void cothread_yield_irq_aux(uint32_t mask)
     // destination list.
     cpsrDisableInterrupts();
 
-    volatile cothread_info_t *ctx = cothread_list_active;
+    volatile cothread_info_t *ctx = cothread_active;
 
     if (unhandled_irq_aux_mask & mask)
     {
@@ -779,7 +789,7 @@ void ITCM_FUNC(cothread_yield_signal)(uint32_t signal_id)
     // Disable interrupts until the scheduler moves this thread to the waiting list
     cpsrDisableInterrupts();
 
-    volatile cothread_info_t *ctx = cothread_list_active;
+    volatile cothread_info_t *ctx = cothread_active;
 
     ctx->wait_signal_id = signal_id;
     ctx->wait_irq_mask = 0;
@@ -804,7 +814,7 @@ void ITCM_FUNC(cothread_yield_irq_or_signal)(uint32_t mask, uint32_t signal_id)
     // destination list.
     cpsrDisableInterrupts();
 
-    volatile cothread_info_t *ctx = cothread_list_active;
+    volatile cothread_info_t *ctx = cothread_active;
 
     if (unhandled_irq_mask & mask)
     {
@@ -960,7 +970,7 @@ void cothread_setup_time_slicing(int timer, uint16_t irqs_per_second)
 
 ARM_CODE void ITCM_FUNC(cothread_context_thread_exit)(uint32_t exit_code)
 {
-    volatile cothread_info_t *ctx = cothread_list_active;
+    volatile cothread_info_t *ctx = cothread_active;
 
     // Save return value
     ctx->exit_code = exit_code;
@@ -975,7 +985,7 @@ ARM_CODE void ITCM_FUNC(cothread_context_thread_exit)(uint32_t exit_code)
 
 cothread_t cothread_get_current(void)
 {
-    return (cothread_t)cothread_list_active;
+    return (cothread_t)cothread_active;
 }
 
 // The scheduler can't handle interrupts, they can only be handled from inside a
@@ -994,8 +1004,8 @@ ARM_CODE static int ITCM_FUNC(cothread_scheduler_start)(void)
         // There's always an active thread (even if it's the sleep thread).
         volatile cothread_info_t *ctx = cothread_list_active;
 
-        // Switch to its TLS space
-        set_tls(ctx->tls);
+        // Mark it as active and switch to its TLS space
+        cothread_set_active_thread(ctx);
 
         // Jump to the thread
         cothread_context_switch_to_active();
