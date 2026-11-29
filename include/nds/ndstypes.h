@@ -63,7 +63,7 @@ extern "C" {
     #if defined(ARM9)
 
         /// Used to place a function in ITCM
-        #define ITCM_CODE __attribute__((__section__(".itcm.text." __FILE__ "." LIBNDS_STRINGIFY(__LINE__)), __long_call__))
+        #define ITCM_CODE __attribute__((__section__(".itcm.text." __FILE__ "." LIBNDS_STRINGIFY(__LINE__))))
         /// Used to place a function in ITCM
         #define ITCM_FUNC(x) __attribute__((__section__(".itcm.text." LIBNDS_STRINGIFY(x)))) x
 
