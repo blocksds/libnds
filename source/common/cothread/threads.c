@@ -966,7 +966,7 @@ cothread_t cothread_get_current(void)
 // The scheduler can't handle interrupts, they can only be handled from inside a
 // thread. Also, the scheduler doesn't have a valid TLS, so it can't use things
 // like malloc().
-__attribute__ ((noinline))
+__attribute__ ((noinline, noreturn))
 ARM_CODE static int ITCM_FUNC(cothread_scheduler_start)(void)
 {
     // The main and sleep threads should already be in the active list when
@@ -1009,7 +1009,7 @@ ARM_CODE static int ITCM_FUNC(cothread_scheduler_start)(void)
             // If this is the main() thread, exit the whole program with the
             // exit code returned by main().
             if (ctx == &main_thread_ctx)
-                return ctx->exit_code;
+                exit(ctx->exit_code);
 
             // It isn't safe to use free() from the scheduler, so we need to
             // make the sleep thread do the garbage collection of detached
@@ -1077,6 +1077,7 @@ int cothread_main(void *arg)
 #endif
 }
 
+__attribute__((noreturn))
 int cothread_start(int argc, char **argv, void *main_stack_top)
 {
 #ifdef ARM9
@@ -1126,8 +1127,6 @@ int cothread_start(int argc, char **argv, void *main_stack_top)
     // Start scheduler
     // ---------------
 
+    // This can't return
     cothread_scheduler_start();
-
-    // If the scheduler returns it's because main() has returned.
-    return main_thread_ctx.exit_code;
 }

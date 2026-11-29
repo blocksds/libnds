@@ -2,7 +2,7 @@
 // SPDX-FileNotice: Modified from the original version by the BlocksDS project.
 //
 // Copyright (C) 2009-2012 Dave Murphy (WinterMute)
-// Copyright (C) 2023 Antonio Niño Díaz
+// Copyright (C) 2023-2026 Antonio Niño Díaz
 
 #include <stdlib.h>
 #include <nds/exceptions.h>
@@ -32,16 +32,11 @@ ARM_CODE void __attribute__((weak)) systemErrorExit(int rc)
 //
 //          main() -> returns rc
 //                  V
-// __libnds_exit() -> called by crt0
+// cothread scheduler -> calls exit(rc)
 //                  V
 //          exit() -> calls atexit() handlers
 //                  V
 //         _exit() -> returns to loader/shuts down system
-
-ARM_CODE void __libnds_exit(int rc)
-{
-    exit(rc);
-}
 
 ARM_CODE void _exit(int rc)
 {
