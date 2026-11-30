@@ -714,7 +714,7 @@ void ITCM_FUNC(cothread_yield_irq)(uint32_t mask)
 
     // We can't yield from inside an interrupt handler
     if ((getCPSR() & CPSR_MODE_MASK) != CPSR_MODE_SYSTEM)
-        return;
+        libndsCrash("yield from IRQ");
 
     // Disable interrupts until the thread is moved to the right list
     cpsrDisableInterrupts();
@@ -749,7 +749,7 @@ void cothread_yield_irq_aux(uint32_t mask)
 
     // We can't yield from inside an interrupt handler
     if ((getCPSR() & CPSR_MODE_MASK) != CPSR_MODE_SYSTEM)
-        return;
+        libndsCrash("yield from IRQ");
 
     // Disable interrupts until the thread is moved to the right list
     cpsrDisableInterrupts();
@@ -784,7 +784,7 @@ void ITCM_FUNC(cothread_yield_signal)(uint32_t signal_id)
 
     // We can't yield from inside an interrupt handler
     if ((getCPSR() & CPSR_MODE_MASK) != CPSR_MODE_SYSTEM)
-        return;
+        libndsCrash("yield from IRQ");
 
     assert(signal_id != COTHREAD_NO_SIGNAL);
     if (signal_id == COTHREAD_NO_SIGNAL)
@@ -813,7 +813,7 @@ void ITCM_FUNC(cothread_yield_irq_or_signal)(uint32_t mask, uint32_t signal_id)
 
     // We can't yield from inside an interrupt handler
     if ((getCPSR() & CPSR_MODE_MASK) != CPSR_MODE_SYSTEM)
-        return;
+        libndsCrash("yield from IRQ");
 
     assert(signal_id != COTHREAD_NO_SIGNAL);
     if (signal_id == COTHREAD_NO_SIGNAL)
