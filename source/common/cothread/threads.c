@@ -383,7 +383,7 @@ int cothread_delete(cothread_t thread)
 
     int ret;
 
-    if (ctx->state != COTHREAD_STATE_ENDED)
+    if ((ctx->flags & COTHREAD_JOINED) == 0)
     {
         errno = EINVAL;
         ret = -1;
@@ -571,7 +571,7 @@ int8_t cothread_get_priority(cothread_t thread)
 
     int ret;
 
-    if (ctx->state != COTHREAD_STATE_ENDED)
+    if ((ctx->flags & COTHREAD_JOINED) == 0)
     {
         ret = ctx->priority;
     }
@@ -597,7 +597,7 @@ int cothread_set_priority(cothread_t thread, int8_t priority)
 
     int ret;
 
-    if (ctx->state != COTHREAD_STATE_ENDED)
+    if ((ctx->flags & COTHREAD_JOINED) == 0)
     {
         ctx->priority = priority;
         ret = 0;
@@ -626,7 +626,7 @@ int cothread_detach(cothread_t thread)
 
     int ret;
 
-    if (ctx->state != COTHREAD_STATE_ENDED)
+    if ((ctx->flags & COTHREAD_JOINED) == 0)
     {
         ctx->flags |= COTHREAD_DETACHED;
         ret = 0;
@@ -649,7 +649,7 @@ bool cothread_has_joined(cothread_t thread)
 
     int oldIME = enterCriticalSection();
 
-    if (ctx->state == COTHREAD_STATE_ENDED)
+    if (ctx->flags & COTHREAD_JOINED)
     {
         joined = true;
     }
@@ -671,7 +671,7 @@ int cothread_get_exit_code(cothread_t thread)
 
     int oldIME = enterCriticalSection();
 
-    if (ctx->state == COTHREAD_STATE_ENDED)
+    if (ctx->flags & COTHREAD_JOINED)
     {
         ret = ctx->exit_code;
     }
@@ -1026,11 +1026,17 @@ ARM_CODE static int ITCM_FUNC(cothread_scheduler_start)(void)
             if (ctx == &main_thread_ctx)
                 exit(ctx->exit_code);
 
-            // It isn't safe to use free() from the scheduler, so we need to
-            // make the sleep thread do the garbage collection of detached
-            // threads that have ended.
             if (ctx->flags & COTHREAD_DETACHED)
+            {
+                // It isn't safe to use free() on the resources of the active
+                // thread, so we need to make the sleep thread do the garbage
+                // collection of detached threads that have ended.
                 cothread_list_finished_add_ctx(ctx);
+            }
+            else
+            {
+                ctx->flags |= COTHREAD_JOINED;
+            }
         }
         else
         {

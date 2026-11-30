@@ -38,8 +38,10 @@
 
 #endif // ARM9
 
-// Resources flags (internal)
-// --------------------------
+// Internal flags
+// --------------
+
+#define COTHREAD_JOINED            (1 << 13)
 
 // The following flags are used to remember which resources have been allocated
 // by the cothread code. If they aren't set, the user has allocated them.
