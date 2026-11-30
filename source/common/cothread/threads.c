@@ -229,14 +229,13 @@ ARM_CODE void ITCM_FUNC(cothread_list_active_add_ctx)(volatile cothread_info_t *
     p->next = (cothread_info_t *)ctx;
 }
 
-static void ITCM_FUNC(cothread_list_active_remove_first_ctx)(void)
+// It removes the first context from the list and returns it
+static volatile cothread_info_t *ITCM_FUNC(cothread_list_active_get_and_remove_first_ctx)(void)
 {
     assert((REG_IME == 0) || (getCPSR() & CPSR_FLAG_IRQ_DIS));
     assert(cothread_list_active);
 
-#ifndef NDEBUG
     volatile cothread_info_t *old_head = cothread_list_active;
-#endif
 
     // Make the head point to the next element
     cothread_list_active = cothread_list_active->next;
@@ -244,6 +243,8 @@ static void ITCM_FUNC(cothread_list_active_remove_first_ctx)(void)
 #ifndef NDEBUG
     old_head->next = NULL;
 #endif
+
+    return old_head;
 }
 
 static void ITCM_FUNC(cothread_list_waiting_add_ctx)(volatile cothread_info_t *ctx)
@@ -1035,13 +1036,11 @@ ARM_CODE static int ITCM_FUNC(cothread_scheduler_start)(void)
     {
         // Get the first entry in the list of active threads and switch to it.
         // There's always an active thread (even if it's the sleep thread).
-        volatile cothread_info_t *ctx = cothread_list_active;
+        // Also, remove it from the list.
+        volatile cothread_info_t *ctx = cothread_list_active_get_and_remove_first_ctx();
 
         // Mark it as active and switch to its TLS space
         cothread_set_active_thread(ctx);
-
-        // Remove it from the list
-        cothread_list_active_remove_first_ctx();
 
         // Jump to the thread
         cothread_context_switch_to_active();
