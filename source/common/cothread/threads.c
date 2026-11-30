@@ -1073,7 +1073,7 @@ int cothread_main(void *arg)
 }
 
 __attribute__((noreturn))
-int cothread_start(int argc, char **argv, void *main_stack_top)
+int cothread_start(int argc, char **argv)
 {
 #ifdef ARM9
     main_args.argc = argc;
@@ -1092,11 +1092,14 @@ int cothread_start(int argc, char **argv, void *main_stack_top)
 
     extern char __tls_start[];
 
-    // The first element of cothread_list is statically allocated, used for the
-    // main() thread. It starts with priority 0 (base priority).
+    // It uses all the user stack (so it overrides the stack used by
+    // cothread_start() after the thread runs for the first time.
+    extern char __sp_usr[];
+
+    // It starts with priority 0 (base priority).
     cothread_create_internal(&main_thread_ctx,
                              cothread_main, NULL,
-                             getHeapLimit(), main_stack_top,
+                             getHeapLimit(), __sp_usr,
                              __tls_start, 0, 0);
 
     cothread_list_active_add_ctx(&main_thread_ctx);
