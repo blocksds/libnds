@@ -265,60 +265,75 @@ int cothread_get_exit_code(cothread_t thread);
 ///     On success, it returns 0. On failure, it returns -1 and sets errno.
 int cothread_delete(cothread_t thread);
 
-/// Tells the scheduler to switch to a different thread.
+/// Yields the current thread.
 ///
-/// This can also be called from main().
+/// @note
+///     main() also runs inside a thread.
+///
+/// @warning
+///     This function can't be called from an IRQ handler.
 void cothread_yield(void);
 
-/// Tells the scheduler to switch to a different thread until the specified IRQ
-/// has happened.
+/// Yields the current thread and makes it sleep until an IRQ or more happen.
 ///
 /// If an IRQ is handled by the global IRQ dispatcher (even if it doesn't have a
 /// user handler) but it doesn't wake up any thread, it is saved. The next
 /// thread that yields waiting for that IRQ is woken up right away and clears
 /// the saved flag.
+///
+/// @warning
+///     This function can't be called from an IRQ handler.
 ///
 /// @param mask
 ///     Mask of IRQ flags to wait for (IRQ_VBLANK, IRQ_VCOUNT, IRQ_ALL, etc).
 void cothread_yield_irq(uint32_t mask);
 
 #ifdef ARM7
-/// Tells the scheduler to switch to a different thread until the specified ARM7
-/// AUX IRQ has happened.
+/// Yields the current thread and makes it sleep until an ARM7 AUX IRQ or more
+/// happen.
 ///
 /// If an IRQ is handled by the global IRQ dispatcher (even if it doesn't have a
 /// user handler) but it doesn't wake up any thread, it is saved. The next
 /// thread that yields waiting for that IRQ is woken up right away and clears
 /// the saved flag.
 ///
-/// @param flag
-///     Mask of AUX IRQ flags to wait for.
+/// @warning
+///     This function can't be called from an IRQ handler.
 ///
 /// @note
 ///     ARM7 only.
+///
+/// @param flag
+///     Mask of AUX IRQ flags to wait for.
 void cothread_yield_irq_aux(uint32_t mask);
 #endif
 
-/// Tells the scheduler to switch to a different thread until the specified
-/// signal ID is received.
+/// Yields the current thread and makes it sleep until the specified signal ID
+/// is received.
 ///
-/// The thread will wait until cothread_send_signal() is called with the same
+/// The thread will sleep until cothread_send_signal() is called with the same
 /// signal ID.
 ///
 /// User-defined signal IDs aren't allowed to use numbers greater than
 /// 0x7FFFFFFF. Bit 31 is reserved for system signal IDs.
 ///
+/// @warning
+///     This function can't be called from an IRQ handler.
+///
 /// @param signal_id
 ///     A user-defined number.
 void cothread_yield_signal(uint32_t signal_id);
 
-/// Tells the scheduler to switch to a different thread until the specified IRQ
-/// or the specified event have happened.
+/// Yields the current thread and makes it sleep until an IRQ or more happen, or
+/// until the specified signal ID is received.
 ///
 /// If an IRQ is handled by the global IRQ dispatcher (even if it doesn't have a
 /// user handler) but it doesn't wake up any thread, it is saved. The next
 /// thread that yields waiting for that IRQ is woken up right away and clears
 /// the saved flag.
+///
+/// @warning
+///     This function can't be called from an IRQ handler.
 ///
 /// @param mask
 ///     Mask of IRQ flags to wait for (IRQ_VBLANK, IRQ_VCOUNT, IRQ_ALL, etc).
