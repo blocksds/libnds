@@ -726,6 +726,7 @@ void ITCM_FUNC(cothread_yield_irq)(uint32_t mask)
         ctx->wait_signal_id = COTHREAD_NO_SIGNAL;
         ctx->wait_irq_mask = mask;
         ctx->state = COTHREAD_STATE_WAITING;
+        cothread_list_waiting_add_ctx(ctx);
     }
 
     cothread_context_switch_to_scheduler();
@@ -757,6 +758,7 @@ void cothread_yield_irq_aux(uint32_t mask)
         ctx->wait_signal_id = COTHREAD_NO_SIGNAL;
         ctx->wait_irq_aux_mask = mask;
         ctx->state = COTHREAD_STATE_WAITING;
+        cothread_list_waiting_add_ctx(ctx);
     }
 
     cothread_context_switch_to_scheduler();
@@ -783,6 +785,7 @@ void ITCM_FUNC(cothread_yield_signal)(uint32_t signal_id)
     ctx->wait_signal_id = signal_id;
     ctx->wait_irq_mask = 0;
     ctx->state = COTHREAD_STATE_WAITING;
+    cothread_list_waiting_add_ctx(ctx);
 
     cothread_context_switch_to_scheduler();
 }
@@ -816,6 +819,7 @@ void ITCM_FUNC(cothread_yield_irq_or_signal)(uint32_t mask, uint32_t signal_id)
         ctx->wait_signal_id = signal_id;
         ctx->wait_irq_mask = mask;
         ctx->state = COTHREAD_STATE_WAITING;
+        cothread_list_waiting_add_ctx(ctx);
     }
 
     cothread_context_switch_to_scheduler();
@@ -1035,7 +1039,7 @@ ARM_CODE static int ITCM_FUNC(cothread_scheduler_start)(void)
 
         if (ctx->state == COTHREAD_STATE_WAITING)
         {
-            cothread_list_waiting_add_ctx(ctx);
+            // Already handled
         }
         else if (ctx->state == COTHREAD_STATE_ACTIVE)
         {
