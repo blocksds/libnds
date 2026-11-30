@@ -65,9 +65,6 @@ __asm__(".equ __retarget_lock_acquire_reference, __retarget_lock_acquire");
 // never freed, so this is only needed when a second thread is created.
 static void (*free_fn)(void *) = NULL;
 
-// Saved stack pointer of the scheduler
-volatile uintptr_t DTCM_BSS_VAR(cothread_scheduler_sp);
-
 // This is the context of the main thread, which can't be freed (if the main
 // thread ends, the program ends).
 static cothread_info_t DTCM_BSS_VAR(main_thread_ctx) = { 0 };
@@ -152,7 +149,7 @@ static inline void set_tls(void *tls)
     __tls = (uint8_t *)tls - TCB_SIZE;
 }
 
-static inline void cothread_set_active_thread(volatile cothread_info_t *ctx)
+void cothread_set_active_thread(volatile cothread_info_t *ctx)
 {
     cothread_active = ctx;
 
@@ -230,7 +227,7 @@ ARM_CODE void ITCM_FUNC(cothread_list_active_add_ctx)(volatile cothread_info_t *
 }
 
 // It removes the first context from the list and returns it
-static volatile cothread_info_t *ITCM_FUNC(cothread_list_active_get_and_remove_first_ctx)(void)
+ARM_CODE volatile cothread_info_t *ITCM_FUNC(cothread_list_active_get_and_remove_first_ctx)(void)
 {
     assert((REG_IME == 0) || (getCPSR() & CPSR_FLAG_IRQ_DIS));
     assert(cothread_list_active);
@@ -357,8 +354,8 @@ static void cothread_delete_internal(volatile cothread_info_t *ctx)
 static void cothread_delete_all_finished_threads(void)
 {
     // Get a pointer to the start of the list and immediately set it to NULL so
-    // that the scheduler can start adding more threads to it whenever it wants.
-    // After that, it's safe to delete the thread contexts at our own pace.
+    // that threads can start being added to the list right away. After setting
+    // it to NULL it's safe to delete the thread contexts at our own pace.
 
     cpsrDisableInterrupts();
 
@@ -696,8 +693,7 @@ void cothread_yield(void)
     if ((getCPSR() & CPSR_MODE_MASK) != CPSR_MODE_SYSTEM)
         return;
 
-    // Disable interrupts until the scheduler moves this thread to the right
-    // destination list.
+    // Disable interrupts until the thread is moved to the right list
     cpsrDisableInterrupts();
 
     volatile cothread_info_t *ctx = cothread_active;
@@ -709,7 +705,7 @@ void cothread_yield(void)
 
     cothread_list_active_add_ctx(ctx);
 
-    cothread_context_switch_to_scheduler();
+    cothread_context_save_and_load_next_active_thread();
 }
 
 void ITCM_FUNC(cothread_yield_irq)(uint32_t mask)
@@ -743,7 +739,7 @@ void ITCM_FUNC(cothread_yield_irq)(uint32_t mask)
         cothread_list_waiting_add_ctx(ctx);
     }
 
-    cothread_context_switch_to_scheduler();
+    cothread_context_save_and_load_next_active_thread();
 }
 
 #ifdef ARM7
@@ -778,7 +774,7 @@ void cothread_yield_irq_aux(uint32_t mask)
         cothread_list_waiting_add_ctx(ctx);
     }
 
-    cothread_context_switch_to_scheduler();
+    cothread_context_save_and_load_next_active_thread();
 }
 #endif
 
@@ -808,7 +804,7 @@ void ITCM_FUNC(cothread_yield_signal)(uint32_t signal_id)
     ctx->wait_irq_mask = 0;
     cothread_list_waiting_add_ctx(ctx);
 
-    cothread_context_switch_to_scheduler();
+    cothread_context_save_and_load_next_active_thread();
 }
 
 void ITCM_FUNC(cothread_yield_irq_or_signal)(uint32_t mask, uint32_t signal_id)
@@ -846,7 +842,7 @@ void ITCM_FUNC(cothread_yield_irq_or_signal)(uint32_t mask, uint32_t signal_id)
         cothread_list_waiting_add_ctx(ctx);
     }
 
-    cothread_context_switch_to_scheduler();
+    cothread_context_save_and_load_next_active_thread();
 }
 
 //-------------------------------------------------------------------
@@ -982,6 +978,7 @@ void cothread_setup_time_slicing(int timer, uint16_t irqs_per_second)
 
 //-------------------------------------------------------------------
 
+__attribute__((noreturn))
 ARM_CODE void ITCM_FUNC(cothread_context_thread_exit)(uint32_t exit_code)
 {
     cpsrDisableInterrupts();
@@ -1011,8 +1008,8 @@ ARM_CODE void ITCM_FUNC(cothread_context_thread_exit)(uint32_t exit_code)
         ctx->flags |= COTHREAD_JOINED;
     }
 
-    // Return to the scheduler
-    cothread_context_load_scheduler();
+    // Load next thread without saving the context of this one
+    cothread_context_load_next_active_thread();
 }
 
 //-------------------------------------------------------------------
@@ -1020,31 +1017,6 @@ ARM_CODE void ITCM_FUNC(cothread_context_thread_exit)(uint32_t exit_code)
 cothread_t cothread_get_current(void)
 {
     return (cothread_t)cothread_active;
-}
-
-// The scheduler can't handle interrupts, they can only be handled from inside a
-// thread. Also, the scheduler doesn't have a valid TLS, so it can't use things
-// like malloc().
-__attribute__ ((noinline, noreturn))
-ARM_CODE static int ITCM_FUNC(cothread_scheduler_start)(void)
-{
-    // The main and sleep threads should already be in the active list when
-    // this function starts.
-    assert(cothread_list_active != NULL);
-
-    while (1)
-    {
-        // Get the first entry in the list of active threads and switch to it.
-        // There's always an active thread (even if it's the sleep thread).
-        // Also, remove it from the list.
-        volatile cothread_info_t *ctx = cothread_list_active_get_and_remove_first_ctx();
-
-        // Mark it as active and switch to its TLS space
-        cothread_set_active_thread(ctx);
-
-        // Jump to the thread
-        cothread_context_switch_to_active();
-    }
 }
 
 #ifdef ARM9
@@ -1112,17 +1084,13 @@ int cothread_start(int argc, char **argv, void *main_stack_top)
     (void)argv;
 #endif
 
-    // The scheduler can't handle interrupts
+    // Make sure that interrupts are disabled while we do all of this
     cpsrDisableInterrupts();
 
     // Setup main thread
     // -----------------
 
     extern char __tls_start[];
-
-    // We could add canaries to the stack of the scheduler, but it's placed
-    // right on top of the main thread stack, which has a canary as well, so it
-    // we don't need to add an extra canary for the scheduler.
 
     // The first element of cothread_list is statically allocated, used for the
     // main() thread. It starts with priority 0 (base priority).
@@ -1147,9 +1115,12 @@ int cothread_start(int argc, char **argv, void *main_stack_top)
 
     cothread_list_active_add_ctx(&sleep_thread_ctx);
 
-    // Start scheduler
-    // ---------------
+    // Start multithreading
+    // --------------------
 
-    // This can't return
-    cothread_scheduler_start();
+    // Load the first thread without saving the current CPU context because we
+    // don't expect to return here. After the call to this function, the context
+    // of cothread_start() is corrupted because the stack used in the main
+    // thread context is the same stack used for cothread_start().
+    cothread_context_load_next_active_thread();
 }

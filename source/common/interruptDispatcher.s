@@ -63,11 +63,14 @@ BEGIN_ASM_FUNC IntrMain
     mov     r12, #REG_BASE
 
     // Between writing 0 to IME and actually disabling IRQs there's a small
-    // delay that can cause the dispatcher to be called with IME = 0. The thread
-    // scheduler expects IME = 1 and CPSR.I = 1. We can't safely handle IRQs
-    // in which IME = 0 because the code we've just interrupted relies on IME
-    // being 0 after resuming it. The only safe thing for us to do is to exit if
-    // we detect the issue.
+    // delay that can cause the dispatcher to be called with IME = 0.
+    //
+    // We don't know if the next thread to be loaded expects IME = 1 or IME = 0,
+    // and the value of IME isn't saved in the thread context, so we can't
+    // safely handle IRQs triggered with IME = 0. We expect threads to always
+    // run with IME = 1 when they are resumed.
+    //
+    // The only safe thing for us to do is to exit if we detect the issue.
     ldr     r0, [r12, #OFFSET_IME]
     cmp     r0, #0
     moveq   pc, lr                  // if (IME == 0) return
@@ -245,7 +248,7 @@ check_return:
     pop     {lr}
 
     // Check if preemption is enabled. If so, save the current thread context
-    // and switch to the scheduler.
+    // and switch to the next active thread in the list.
 
     // Global pre-emption enable setting
     // TODO: We should be able to remove this check
@@ -290,8 +293,9 @@ check_return:
     // Now we have saved all the context so we don't need to preserve any
     // register anymore.
 
-    // Switch to system mode manually to enter the scheduler without going
-    // through the BIOS. Disable interrupts before entering it.
+    // Switch to system mode manually to enter the next thread without going
+    // through the BIOS. Disable interrupts before loading it, the context
+    // restore function will enable them again.
 
     msr     cpsr, #(CPSR_MODE_SYSTEM | CPSR_FLAG_IRQ_DIS)
 
@@ -308,13 +312,10 @@ check_return:
     ldr     r0, [r0]
     bl      cothread_list_active_add_ctx // ARM function
 
-    // Load scheduler context
+    // Now, load the context of the next thread in the list of active threads
+    // and switch to it.
+    b       cothread_context_load_next_active_thread
 
-    ldr     r0, =cothread_scheduler_sp
-    ldr     sp, [r0]
-    pop     {r4-r11, lr}
-
-    bx      lr
 
 #ifndef NDEBUG
 

@@ -32,7 +32,7 @@ ARM_CODE void __attribute__((weak)) systemErrorExit(int rc)
 //
 //          main() -> returns rc
 //                  V
-// cothread scheduler -> calls exit(rc)
+//  thread cleanup -> calls exit(rc)
 //                  V
 //          exit() -> calls atexit() handlers
 //                  V
