@@ -187,7 +187,8 @@ static void free_anywhere(void *ptr)
 // This can add new contexts anywhere in the list, even if the list is empty or
 // before the first node of the list. Note that the current active thread is in
 // `cothread_active`, not in this list.
-void ITCM_FUNC(cothread_list_active_add_ctx)(volatile cothread_info_t *ctx)
+// Note: Keep this as ARM code to speed up calls from the IRQ handler.
+ARM_CODE void ITCM_FUNC(cothread_list_active_add_ctx)(volatile cothread_info_t *ctx)
 {
     assert((REG_IME == 0) || (getCPSR() & CPSR_FLAG_IRQ_DIS));
 
@@ -698,6 +699,10 @@ void cothread_yield(void)
     // destination list.
     cpsrDisableInterrupts();
 
+    volatile cothread_info_t *ctx = cothread_active;
+
+    cothread_list_active_add_ctx(ctx);
+
     cothread_context_switch_to_scheduler();
 }
 
@@ -709,17 +714,16 @@ void ITCM_FUNC(cothread_yield_irq)(uint32_t mask)
     if ((getCPSR() & CPSR_MODE_MASK) != CPSR_MODE_SYSTEM)
         return;
 
-    // Disable interrupts until the scheduler moves this thread to the right
-    // destination list.
+    // Disable interrupts until the thread is moved to the right list
     cpsrDisableInterrupts();
 
     volatile cothread_info_t *ctx = cothread_active;
 
     if (unhandled_irq_mask & mask)
     {
-        // If there's an unhandled interrupt of this type, return to the
-        // scheduler, but don't sleep.
+        // If there's an unhandled interrupt of this type, don't wait.
         unhandled_irq_mask &= ~mask;
+        cothread_list_active_add_ctx(ctx);
     }
     else
     {
@@ -741,17 +745,16 @@ void cothread_yield_irq_aux(uint32_t mask)
     if ((getCPSR() & CPSR_MODE_MASK) != CPSR_MODE_SYSTEM)
         return;
 
-    // Disable interrupts until the scheduler moves this thread to the right
-    // destination list.
+    // Disable interrupts until the thread is moved to the right list
     cpsrDisableInterrupts();
 
     volatile cothread_info_t *ctx = cothread_active;
 
     if (unhandled_irq_aux_mask & mask)
     {
-        // If there's an unhandled interrupt of this type, return to the
-        // scheduler, but don't sleep.
+        // If there's an unhandled interrupt of this type, don't wait.
         unhandled_irq_aux_mask &= ~mask;
+        cothread_list_active_add_ctx(ctx);
     }
     else
     {
@@ -777,7 +780,7 @@ void ITCM_FUNC(cothread_yield_signal)(uint32_t signal_id)
     if (signal_id == COTHREAD_NO_SIGNAL)
         return;
 
-    // Disable interrupts until the scheduler moves this thread to the waiting list
+    // Disable interrupts until the thread is moved to the right list
     cpsrDisableInterrupts();
 
     volatile cothread_info_t *ctx = cothread_active;
@@ -802,17 +805,16 @@ void ITCM_FUNC(cothread_yield_irq_or_signal)(uint32_t mask, uint32_t signal_id)
     if (signal_id == COTHREAD_NO_SIGNAL)
         return;
 
-    // Disable interrupts until the scheduler moves this thread to the right
-    // destination list.
+    // Disable interrupts until the thread is moved to the right list
     cpsrDisableInterrupts();
 
     volatile cothread_info_t *ctx = cothread_active;
 
     if (unhandled_irq_mask & mask)
     {
-        // If there's an unhandled interrupt of this type, return to the
-        // scheduler, but don't sleep.
+        // If there's an unhandled interrupt of this type, don't wait.
         unhandled_irq_mask &= ~mask;
+        cothread_list_active_add_ctx(ctx);
     }
     else
     {
@@ -1032,27 +1034,6 @@ ARM_CODE static int ITCM_FUNC(cothread_scheduler_start)(void)
         // After returning from the thread, check stack canaries
         cothread_check_canaries(ctx);
 #endif
-
-        // Whenever we finish executing a thread, add it to the right list. If
-        // the thread is still active, add it back to the list in the right
-        // place according to its priority.
-
-        if (ctx->state == COTHREAD_STATE_WAITING)
-        {
-            // Already handled
-        }
-        else if (ctx->state == COTHREAD_STATE_ACTIVE)
-        {
-            cothread_list_active_add_ctx(ctx);
-        }
-        else if (ctx->state == COTHREAD_STATE_ENDED)
-        {
-            // Already handled
-        }
-        else
-        {
-            libndsCrash("Invalid thread state");
-        }
     }
 }
 

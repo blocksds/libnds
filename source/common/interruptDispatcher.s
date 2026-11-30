@@ -292,6 +292,14 @@ check_return:
 
     msr     cpsr, #(CPSR_MODE_SYSTEM | CPSR_FLAG_IRQ_DIS)
 
+    // Keep this thread as active because it hasn't yielded, it has been
+    // interrupted.
+    ldr     r0, =cothread_active
+    ldr     r0, [r0]
+    // We have already saved all the context so we don't need to preserve any
+    // register. Also, the function is in ARM, so we don't need blx.
+    bl      cothread_list_active_add_ctx
+
     // Load scheduler context
 
     ldr     r0, =cothread_scheduler_sp
