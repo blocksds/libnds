@@ -287,18 +287,26 @@ check_return:
     sub     r9, r9, #4
     str     r9, [r0, #COTHREAD_INFO_CPU_PC_OFFSET] // Save lr in the pc
 
+    // Now we have saved all the context so we don't need to preserve any
+    // register anymore.
+
     // Switch to system mode manually to enter the scheduler without going
     // through the BIOS. Disable interrupts before entering it.
 
     msr     cpsr, #(CPSR_MODE_SYSTEM | CPSR_FLAG_IRQ_DIS)
 
+#ifndef NDEBUG
+    // Check stack canaries of the active thread we're interrupting
+    ldr     r0, =cothread_active
+    ldr     r0, [r0]
+    bl      cothread_check_canaries // ARM function
+#endif
+
     // Keep this thread as active because it hasn't yielded, it has been
     // interrupted.
     ldr     r0, =cothread_active
     ldr     r0, [r0]
-    // We have already saved all the context so we don't need to preserve any
-    // register. Also, the function is in ARM, so we don't need blx.
-    bl      cothread_list_active_add_ctx
+    bl      cothread_list_active_add_ctx // ARM function
 
     // Load scheduler context
 

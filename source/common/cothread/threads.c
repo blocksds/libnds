@@ -312,7 +312,8 @@ static void cothread_write_canaries(volatile cothread_info_t *ctx)
     canary[1] = 0x12345678;
 }
 
-static void ITCM_FUNC(cothread_check_canaries)(volatile cothread_info_t *ctx)
+// Keep this function as ARM code so that the IRQ handler can call this easier
+ARM_CODE void ITCM_FUNC(cothread_check_canaries)(volatile cothread_info_t *ctx)
 {
     uint32_t *canary;
 
@@ -700,6 +701,11 @@ void cothread_yield(void)
 
     volatile cothread_info_t *ctx = cothread_active;
 
+#ifndef NDEBUG
+    // Check canaries before leaving the thread
+    cothread_check_canaries(ctx);
+#endif
+
     cothread_list_active_add_ctx(ctx);
 
     cothread_context_switch_to_scheduler();
@@ -717,6 +723,11 @@ void ITCM_FUNC(cothread_yield_irq)(uint32_t mask)
     cpsrDisableInterrupts();
 
     volatile cothread_info_t *ctx = cothread_active;
+
+#ifndef NDEBUG
+    // Check canaries before leaving the thread
+    cothread_check_canaries(ctx);
+#endif
 
     if (unhandled_irq_mask & mask)
     {
@@ -747,6 +758,11 @@ void cothread_yield_irq_aux(uint32_t mask)
     cpsrDisableInterrupts();
 
     volatile cothread_info_t *ctx = cothread_active;
+
+#ifndef NDEBUG
+    // Check canaries before leaving the thread
+    cothread_check_canaries(ctx);
+#endif
 
     if (unhandled_irq_aux_mask & mask)
     {
@@ -782,6 +798,11 @@ void ITCM_FUNC(cothread_yield_signal)(uint32_t signal_id)
 
     volatile cothread_info_t *ctx = cothread_active;
 
+#ifndef NDEBUG
+    // Check canaries before leaving the thread
+    cothread_check_canaries(ctx);
+#endif
+
     ctx->wait_signal_id = signal_id;
     ctx->wait_irq_mask = 0;
     cothread_list_waiting_add_ctx(ctx);
@@ -805,6 +826,11 @@ void ITCM_FUNC(cothread_yield_irq_or_signal)(uint32_t mask, uint32_t signal_id)
     cpsrDisableInterrupts();
 
     volatile cothread_info_t *ctx = cothread_active;
+
+#ifndef NDEBUG
+    // Check canaries before leaving the thread
+    cothread_check_canaries(ctx);
+#endif
 
     if (unhandled_irq_mask & mask)
     {
@@ -1019,11 +1045,6 @@ ARM_CODE static int ITCM_FUNC(cothread_scheduler_start)(void)
 
         // Jump to the thread
         cothread_context_switch_to_active();
-
-#ifndef NDEBUG
-        // After returning from the thread, check stack canaries
-        cothread_check_canaries(ctx);
-#endif
     }
 }
 
