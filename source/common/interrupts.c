@@ -168,6 +168,8 @@ ARM_CODE void ITCM_FUNC(irqCheckCanaries)(void)
 
 void irqInit(void)
 {
+    REG_IME = 0;
+
 #ifndef NDEBUG
     irqWriteCanaries();
 #endif
