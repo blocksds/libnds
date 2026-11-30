@@ -959,12 +959,34 @@ void cothread_setup_time_slicing(int timer, uint16_t irqs_per_second)
 
 ARM_CODE void ITCM_FUNC(cothread_context_thread_exit)(uint32_t exit_code)
 {
+    cpsrDisableInterrupts();
+
     volatile cothread_info_t *ctx = cothread_active;
 
     // Save return value
     ctx->exit_code = exit_code;
     // Mark the thread as ended
     ctx->state = COTHREAD_STATE_ENDED;
+
+    // If this is the main() thread, exit the whole program with the exit code
+    // returned by main().
+    if (ctx == &main_thread_ctx)
+    {
+        cpsrEnableInterrupts();
+        exit(ctx->exit_code);
+    }
+
+    if (ctx->flags & COTHREAD_DETACHED)
+    {
+        // It isn't safe to use free() on the resources of the active thread, so
+        // we need to make the sleep thread do the garbage collection of
+        // detached threads that have ended.
+        cothread_list_finished_add_ctx(ctx);
+    }
+    else
+    {
+        ctx->flags |= COTHREAD_JOINED;
+    }
 
     // Return to the scheduler
     cothread_context_load_scheduler();
@@ -1021,22 +1043,7 @@ ARM_CODE static int ITCM_FUNC(cothread_scheduler_start)(void)
         }
         else if (ctx->state == COTHREAD_STATE_ENDED)
         {
-            // If this is the main() thread, exit the whole program with the
-            // exit code returned by main().
-            if (ctx == &main_thread_ctx)
-                exit(ctx->exit_code);
-
-            if (ctx->flags & COTHREAD_DETACHED)
-            {
-                // It isn't safe to use free() on the resources of the active
-                // thread, so we need to make the sleep thread do the garbage
-                // collection of detached threads that have ended.
-                cothread_list_finished_add_ctx(ctx);
-            }
-            else
-            {
-                ctx->flags |= COTHREAD_JOINED;
-            }
+            // Already handled
         }
         else
         {
