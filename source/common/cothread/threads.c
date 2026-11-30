@@ -415,7 +415,6 @@ cothread_t cothread_create_internal(cothread_info_t *ctx,
     ctx->flags = flags;
     ctx->tls = tls;
     ctx->wait_signal_id = COTHREAD_NO_SIGNAL;
-    ctx->state = COTHREAD_STATE_ACTIVE;
 
 #ifndef NDEBUG
     cothread_write_canaries(ctx);
@@ -729,7 +728,6 @@ void ITCM_FUNC(cothread_yield_irq)(uint32_t mask)
     {
         ctx->wait_signal_id = COTHREAD_NO_SIGNAL;
         ctx->wait_irq_mask = mask;
-        ctx->state = COTHREAD_STATE_WAITING;
         cothread_list_waiting_add_ctx(ctx);
     }
 
@@ -760,7 +758,6 @@ void cothread_yield_irq_aux(uint32_t mask)
     {
         ctx->wait_signal_id = COTHREAD_NO_SIGNAL;
         ctx->wait_irq_aux_mask = mask;
-        ctx->state = COTHREAD_STATE_WAITING;
         cothread_list_waiting_add_ctx(ctx);
     }
 
@@ -787,7 +784,6 @@ void ITCM_FUNC(cothread_yield_signal)(uint32_t signal_id)
 
     ctx->wait_signal_id = signal_id;
     ctx->wait_irq_mask = 0;
-    ctx->state = COTHREAD_STATE_WAITING;
     cothread_list_waiting_add_ctx(ctx);
 
     cothread_context_switch_to_scheduler();
@@ -820,7 +816,6 @@ void ITCM_FUNC(cothread_yield_irq_or_signal)(uint32_t mask, uint32_t signal_id)
     {
         ctx->wait_signal_id = signal_id;
         ctx->wait_irq_mask = mask;
-        ctx->state = COTHREAD_STATE_WAITING;
         cothread_list_waiting_add_ctx(ctx);
     }
 
@@ -848,7 +843,6 @@ ARM_CODE void ITCM_FUNC(cothread_send_irq)(uint32_t irq_mask)
             // TODO: Optimize removing so that we don't need a doubly linked list
             cothread_list_waiting_remove_ctx(ctx);
             cothread_list_active_add_ctx(ctx);
-            ctx->state = COTHREAD_STATE_ACTIVE;
             handled = true;
         }
 
@@ -879,7 +873,6 @@ ARM_CODE void ITCM_FUNC(cothread_send_irq_aux)(uint32_t irq_mask)
             // TODO: Optimize removing so that we don't need a doubly linked list
             cothread_list_waiting_remove_ctx(ctx);
             cothread_list_active_add_ctx(ctx);
-            ctx->state = COTHREAD_STATE_ACTIVE;
             handled = true;
         }
 
@@ -907,7 +900,6 @@ void ITCM_FUNC(cothread_send_signal)(uint32_t signal_id)
             // TODO: Optimize removing so that we don't need a doubly linked list
             cothread_list_waiting_remove_ctx(ctx);
             cothread_list_active_add_ctx(ctx);
-            ctx->state = COTHREAD_STATE_ACTIVE;
         }
 
         ctx = next;
@@ -971,8 +963,6 @@ ARM_CODE void ITCM_FUNC(cothread_context_thread_exit)(uint32_t exit_code)
 
     // Save return value
     ctx->exit_code = exit_code;
-    // Mark the thread as ended
-    ctx->state = COTHREAD_STATE_ENDED;
 
     // If this is the main() thread, exit the whole program with the exit code
     // returned by main().

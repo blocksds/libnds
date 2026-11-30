@@ -452,8 +452,8 @@ typedef struct
     // priority is -128.
     int8_t priority;
 
-    // Current thread state: COTHREAD_STATE_ACTIVE, COTHREAD_STATE_WAITING...
-    uint8_t state;
+    // Currently unused
+    uint8_t padding;
 
     uint32_t wait_signal_id; // Signal ID the thread is waiting for (0 = no signal)
     uint32_t wait_irq_mask; // Mask of IRQ bits the thread is waiting for

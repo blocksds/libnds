@@ -48,14 +48,6 @@
 #define COTHREAD_ALLOCATED_CONTEXT (1 << 14)
 #define COTHREAD_ALLOCATED_STACK   (1 << 15)
 
-// Thread state
-// ------------
-
-#define COTHREAD_STATE_INVALID      0
-#define COTHREAD_STATE_ACTIVE       1
-#define COTHREAD_STATE_WAITING      2
-#define COTHREAD_STATE_ENDED        3
-
 // cothread_info_t
 // ---------------
 
