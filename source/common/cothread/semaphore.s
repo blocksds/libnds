@@ -14,7 +14,10 @@
 .endm
 
 
-BEGIN_ASM_FUNC cosema_init // (cosema_t *sema, uint32_t init_val)
+BEGIN_ASM_FUNC cosema_init
+
+    // r0 = cosema_t *sema
+    // r1 = uint32_t init_val
 
     // *sema = init_val
     str     r1, [r0]
@@ -24,7 +27,13 @@ BEGIN_ASM_FUNC cosema_init // (cosema_t *sema, uint32_t init_val)
     bx      lr
 
 
-BEGIN_ASM_FUNC cosema_signal // (cosema_t *sema)
+#ifdef ARM9
+BEGIN_ASM_FUNC cosema_signal itcm
+#else
+BEGIN_ASM_FUNC cosema_signal
+#endif
+
+    // r0 = cosema_t *sema
 
     // Disable interrupts
     mrs     r2, cpsr
@@ -47,7 +56,13 @@ BEGIN_ASM_FUNC cosema_signal // (cosema_t *sema)
     bx      r1
 
 
-BEGIN_ASM_FUNC cosema_try_wait // (cosema_t *sema)
+#ifdef ARM9
+BEGIN_ASM_FUNC cosema_try_wait itcm
+#else
+BEGIN_ASM_FUNC cosema_try_wait
+#endif
+
+    // r0 = cosema_t *sema
 
     // Disable interrupts
     mrs     r3, cpsr
@@ -82,7 +97,13 @@ try_failed:
     bx      lr
 
 
-BEGIN_ASM_FUNC cosema_wait // (cosema_t *sema)
+#ifdef ARM9
+BEGIN_ASM_FUNC cosema_wait itcm
+#else
+BEGIN_ASM_FUNC cosema_wait
+#endif
+
+    // r0 = cosema_t *sema
 
     push    {r4, lr}
 

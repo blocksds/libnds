@@ -15,7 +15,9 @@
 .endm
 
 
-BEGIN_ASM_FUNC comutex_init // (comutex_t *mutex)
+BEGIN_ASM_FUNC comutex_init
+
+    // r0 = comutex_t *mutex
 
     // *mutex = 0
     mov     r1, #0
@@ -26,7 +28,13 @@ BEGIN_ASM_FUNC comutex_init // (comutex_t *mutex)
     bx      lr
 
 
-BEGIN_ASM_FUNC comutex_try_acquire // (comutex_t *mutex)
+#ifdef ARM9
+BEGIN_ASM_FUNC comutex_try_acquire itcm
+#else
+BEGIN_ASM_FUNC comutex_try_acquire
+#endif
+
+    // r0 = comutex_t *mutex
 
     // Mark the mutex as acquired and fetch its previous state
     mov     r1, #1
@@ -39,7 +47,13 @@ BEGIN_ASM_FUNC comutex_try_acquire // (comutex_t *mutex)
     bx      lr
 
 
-BEGIN_ASM_FUNC comutex_acquire // (comutex_t *mutex)
+#ifdef ARM9
+BEGIN_ASM_FUNC comutex_acquire itcm
+#else
+BEGIN_ASM_FUNC comutex_acquire
+#endif
+
+    // r0 = comutex_t *mutex
 
     push    {r4, lr}
 
@@ -87,7 +101,13 @@ done:
     bx      lr
 
 
-BEGIN_ASM_FUNC comutex_release // (comutex_t *mutex)
+#ifdef ARM9
+BEGIN_ASM_FUNC comutex_release itcm
+#else
+BEGIN_ASM_FUNC comutex_release
+#endif
+
+    // r0 = comutex_t *mutex
 
     // *mutex = 0
     mov     r1, #0
