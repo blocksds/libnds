@@ -23,7 +23,11 @@
     .syntax  unified
     .arm
 
+#ifdef ARM9
 BEGIN_ASM_FUNC __aeabi_read_tp itcm
+#else
+BEGIN_ASM_FUNC __aeabi_read_tp
+#endif
 
     // Check this in debug and release builds of libnds. It's very easy to use
     // TLS from an interrupt context, which can cause memory corruption issues,
