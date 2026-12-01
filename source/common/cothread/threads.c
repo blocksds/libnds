@@ -1026,7 +1026,8 @@ typedef struct
     char **argv;
 } main_args_t;
 
-// Allocate this in main RAM rather than the stack to save DTCM
+// Allocate this in main RAM instead of the stack so that it doesn't get
+// corrupted when cothread_start() jumps to the first thread.
 static main_args_t main_args;
 #endif
 
@@ -1121,9 +1122,10 @@ int cothread_start(int argc, char **argv)
     // Start multithreading
     // --------------------
 
-    // Load the first thread without saving the current CPU context because we
-    // don't expect to return here. After the call to this function, the context
-    // of cothread_start() is corrupted because the stack used in the main
-    // thread context is the same stack used for cothread_start().
+    // Load the first thread (the main() thread) without saving the current CPU
+    // context because we don't expect to return here. After the call to this
+    // function, the context of cothread_start() is corrupted because the stack
+    // used in the main thread context is the same stack used for
+    // cothread_start().
     cothread_context_load_next_active_thread();
 }
