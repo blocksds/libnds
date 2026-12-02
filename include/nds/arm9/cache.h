@@ -54,6 +54,13 @@ static inline void DC_FlushRange(const void *base, u32 size)
 }
 
 /// Invalidate the entire data cache.
+///
+/// @warning
+///     This is almost guaranteed to cause memory corruption in your program.
+///     It's even worse, because it will only happen in real hardware (emulators
+///     don't emulate the cache). This function is only needed if you are
+///     turning the MPU on or off, there is no reason to use outside it
+///     otherwise.
 static inline void DC_InvalidateAll(void)
 {
     CP15_FlushDCache();
