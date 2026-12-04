@@ -322,7 +322,9 @@ typedef struct OamState
         SpriteRotation *oamRotationMemory; ///< Pointer to shadow oam memory for rotation
     };
     SpriteMapping spriteMapping; ///< The mapping of the OAM.
-} OamState;
+    comutex_t mutex;             ///< Mutex used to protect the allocation state
+}
+OamState;
 
 /// An object representing the main 2D engine.
 extern OamState oamMain;
@@ -381,6 +383,8 @@ u16 *oamGetGfxPtr(OamState *oam, int gfxOffsetIndex);
 
 /// Allocates graphics memory for the supplied sprite attributes.
 ///
+/// This function is thread-safe.
+///
 /// @param oam
 ///     Must be &oamMain or &oamSub..
 /// @param size
@@ -394,6 +398,8 @@ WARN_UNUSED_RESULT
 u16 *oamAllocateGfx(OamState *oam, SpriteSize size, SpriteColorFormat colorFormat);
 
 /// Free VRAM memory obtained with oamAllocateGfx.
+///
+/// This function is thread-safe.
 ///
 /// @param oam
 ///     Must be &oamMain or &oamSub.
@@ -775,6 +781,8 @@ static inline void oamAffineTransformation(OamState *oam, int rotId, int hdx, in
 
 /// Determines the number of fragments in the allocation engine.
 ///
+/// This function is thread-safe.
+///
 /// @param oam
 ///     Must be &oamMain or &oamSub.
 ///
@@ -782,6 +790,12 @@ static inline void oamAffineTransformation(OamState *oam, int rotId, int hdx, in
 ///     The number of fragments.
 int oamCountFragments(OamState *oam);
 
+/// Resets the allocation engine.
+///
+/// This function is thread-safe.
+///
+/// @param oam
+///     Must be &oamMain or &oamSub.
 void oamAllocReset(OamState *oam);
 
 #ifdef __cplusplus

@@ -55,6 +55,8 @@ static void oamAllocPrepare(OamState *oam)
 
 void oamAllocReset(OamState *oam)
 {
+    comutex_acquire(&(oam->mutex));
+
     // free the buffer if not null & reset size
     if (oam->allocBuffer != NULL)
     {
@@ -63,6 +65,8 @@ void oamAllocReset(OamState *oam)
         oam->allocBufferSize = 32;
         oam->firstFree = 0;
     }
+
+    comutex_release(&(oam->mutex));
 }
 
 static int simpleAlloc(OamState *oam, int size)
@@ -237,37 +241,51 @@ u16 *oamAllocateGfx(OamState *oam, SpriteSize size, SpriteColorFormat colorForma
     else if (colorFormat == SpriteColorFormat_Bmp)
         bytes = bytes << 1;
 
+    comutex_acquire(&(oam->mutex));
+
     bytes = bytes >> oam->gfxOffsetStep;
 
     int offset = simpleAlloc(oam, bytes ? bytes : 1);
 
-    return oamGetGfxPtr(oam, offset);
+    u16 *ptr = oamGetGfxPtr(oam, offset);
+
+    comutex_release(&(oam->mutex));
+
+    return ptr;
 }
 
 void oamFreeGfx(OamState *oam, const void *gfxOffset)
 {
+    comutex_acquire(&(oam->mutex));
+
     simpleFree(oam, oamGfxPtrToOffset(oam, gfxOffset));
+
+    comutex_release(&(oam->mutex));
 }
 
 int oamCountFragments(OamState *oam)
 {
-    int frags = 1;
+    int frags = 0;
 
-    int curOffset;
+    comutex_acquire(&(oam->mutex));
 
-    if (oam->allocBuffer == NULL)
-        return 0;
-
-    AllocHeader *next = getAllocHeader(oam, oam->firstFree);
-
-    curOffset = next->nextFree;
-
-    while (curOffset < 1024 && curOffset < oam->allocBufferSize)
+    if (oam->allocBuffer != NULL)
     {
-        curOffset = next->nextFree;
-        next = getAllocHeader(oam, next->nextFree);
-        frags++;
+        frags = 1;
+
+        AllocHeader *next = getAllocHeader(oam, oam->firstFree);
+
+        int curOffset = next->nextFree;
+
+        while (curOffset < 1024 && curOffset < oam->allocBufferSize)
+        {
+            curOffset = next->nextFree;
+            next = getAllocHeader(oam, next->nextFree);
+            frags++;
+        }
     }
+
+    comutex_release(&(oam->mutex));
 
     return frags;
 }
