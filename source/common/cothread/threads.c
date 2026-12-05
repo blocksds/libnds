@@ -156,6 +156,15 @@ void cothread_set_active_thread(volatile cothread_info_t *ctx)
 
 //-------------------------------------------------------------------
 
+#ifndef NDEBUG
+ARM_CODE static bool cothread_are_irqs_disabled(void)
+{
+    return (REG_IME == 0) || (getCPSR() & CPSR_FLAG_IRQ_DIS);
+}
+#endif
+
+//-------------------------------------------------------------------
+
 static void free_anywhere(void *ptr)
 {
 #ifdef ARM9
@@ -185,7 +194,10 @@ static void free_anywhere(void *ptr)
 // Note: Keep this as ARM code to speed up calls from the IRQ handler.
 ARM_CODE void ITCM_FUNC(cothread_list_active_add_ctx)(volatile cothread_info_t *ctx)
 {
-    assert((REG_IME == 0) || (getCPSR() & CPSR_FLAG_IRQ_DIS));
+#ifndef NDEBUG
+    if (!cothread_are_irqs_disabled())
+        libndsCrash(__func__);
+#endif
 
     if (cothread_list_active == NULL)
     {
@@ -227,8 +239,12 @@ ARM_CODE void ITCM_FUNC(cothread_list_active_add_ctx)(volatile cothread_info_t *
 // It removes the first context from the list and returns it
 ARM_CODE volatile cothread_info_t *ITCM_FUNC(cothread_list_active_get_and_remove_first_ctx)(void)
 {
-    assert((REG_IME == 0) || (getCPSR() & CPSR_FLAG_IRQ_DIS));
     assert(cothread_list_active);
+
+#ifndef NDEBUG
+    if (!cothread_are_irqs_disabled())
+        libndsCrash(__func__);
+#endif
 
     volatile cothread_info_t *old_head = cothread_list_active;
 
@@ -244,7 +260,10 @@ ARM_CODE volatile cothread_info_t *ITCM_FUNC(cothread_list_active_get_and_remove
 
 static void ITCM_FUNC(cothread_list_waiting_add_ctx)(volatile cothread_info_t *ctx)
 {
-    assert((REG_IME == 0) || (getCPSR() & CPSR_FLAG_IRQ_DIS));
+#ifndef NDEBUG
+    if (!cothread_are_irqs_disabled())
+        libndsCrash(__func__);
+#endif
 
     // Add new waiting contexts to the front of the list. It doesn't matter
     // where they are added because they all have to be checked when an
@@ -261,7 +280,10 @@ static void ITCM_FUNC(cothread_list_waiting_add_ctx)(volatile cothread_info_t *c
 
 static void ITCM_FUNC(cothread_list_finished_add_ctx)(volatile cothread_info_t *ctx)
 {
-    assert((REG_IME == 0) || (getCPSR() & CPSR_FLAG_IRQ_DIS));
+#ifndef NDEBUG
+    if (!cothread_are_irqs_disabled())
+        libndsCrash(__func__);
+#endif
 
     // Add new waiting contexts to the front of the list. It doesn't matter
     // where they are added because they will all be deleted at the same time.
@@ -273,7 +295,10 @@ static void ITCM_FUNC(cothread_list_finished_add_ctx)(volatile cothread_info_t *
 
 static void ITCM_FUNC(cothread_list_waiting_remove_ctx)(volatile cothread_info_t *ctx)
 {
-    assert((REG_IME == 0) || (getCPSR() & CPSR_FLAG_IRQ_DIS));
+#ifndef NDEBUG
+    if (!cothread_are_irqs_disabled())
+        libndsCrash(__func__);
+#endif
 
     cothread_info_t *prev = ctx->prev;
     cothread_info_t *next = ctx->next;
@@ -685,11 +710,14 @@ int cothread_get_exit_code(cothread_t thread)
 
 void cothread_yield(void)
 {
-    assert(REG_IME != 0);
+#ifndef NDEBUG
+    if (REG_IME == 0)
+        libndsCrash(__func__);
+#endif
 
     // We can't yield from inside an interrupt handler
     if ((getCPSR() & CPSR_MODE_MASK) != CPSR_MODE_SYSTEM)
-        return;
+        libndsCrash("yield from IRQ");
 
     // Disable interrupts until the thread is moved to the right list
     cpsrDisableInterrupts();
@@ -708,7 +736,10 @@ void cothread_yield(void)
 
 void ITCM_FUNC(cothread_yield_irq)(uint32_t mask)
 {
-    assert(REG_IME != 0);
+#ifndef NDEBUG
+    if (REG_IME == 0)
+        libndsCrash(__func__);
+#endif
 
     // We can't yield from inside an interrupt handler
     if ((getCPSR() & CPSR_MODE_MASK) != CPSR_MODE_SYSTEM)
@@ -743,7 +774,10 @@ void ITCM_FUNC(cothread_yield_irq)(uint32_t mask)
 #ifdef ARM7
 void cothread_yield_irq_aux(uint32_t mask)
 {
-    assert(REG_IME != 0);
+#ifndef NDEBUG
+    if (REG_IME == 0)
+        libndsCrash(__func__);
+#endif
 
     // We can't yield from inside an interrupt handler
     if ((getCPSR() & CPSR_MODE_MASK) != CPSR_MODE_SYSTEM)
@@ -778,7 +812,10 @@ void cothread_yield_irq_aux(uint32_t mask)
 
 void ITCM_FUNC(cothread_yield_signal)(uint32_t signal_id)
 {
-    assert(REG_IME != 0);
+#ifndef NDEBUG
+    if (REG_IME == 0)
+        libndsCrash(__func__);
+#endif
 
     // We can't yield from inside an interrupt handler
     if ((getCPSR() & CPSR_MODE_MASK) != CPSR_MODE_SYSTEM)
@@ -807,7 +844,10 @@ void ITCM_FUNC(cothread_yield_signal)(uint32_t signal_id)
 
 void ITCM_FUNC(cothread_yield_irq_or_signal)(uint32_t mask, uint32_t signal_id)
 {
-    assert(REG_IME != 0);
+#ifndef NDEBUG
+    if (REG_IME == 0)
+        libndsCrash(__func__);
+#endif
 
     // We can't yield from inside an interrupt handler
     if ((getCPSR() & CPSR_MODE_MASK) != CPSR_MODE_SYSTEM)
@@ -848,7 +888,10 @@ void ITCM_FUNC(cothread_yield_irq_or_signal)(uint32_t mask, uint32_t signal_id)
 // Internal function
 ARM_CODE void ITCM_FUNC(cothread_send_irq)(uint32_t irq_mask)
 {
-    assert((REG_IME == 0) || (getCPSR() & CPSR_FLAG_IRQ_DIS));
+#ifndef NDEBUG
+    if (!cothread_are_irqs_disabled())
+        libndsCrash(__func__);
+#endif
 
     volatile cothread_info_t *ctx = cothread_list_waiting;
 
@@ -878,7 +921,10 @@ ARM_CODE void ITCM_FUNC(cothread_send_irq)(uint32_t irq_mask)
 // Internal function
 ARM_CODE void ITCM_FUNC(cothread_send_irq_aux)(uint32_t irq_mask)
 {
-    assert((REG_IME == 0) || (getCPSR() & CPSR_FLAG_IRQ_DIS));
+#ifndef NDEBUG
+    if (!cothread_are_irqs_disabled())
+        libndsCrash(__func__);
+#endif
 
     volatile cothread_info_t *ctx = cothread_list_waiting;
 
