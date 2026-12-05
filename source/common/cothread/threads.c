@@ -50,10 +50,8 @@
 // the library is used. Currently, cothread_start() is called from the crt0, and
 // the cothread functions are the ones that require the __retarget_lock
 // functions. By leaving this reference here, we only add the functions to
-// binaries that call cothread_start(). Currently, only the ARM9 has
-// multithreading enabled, while the ARM7 doesn't. This means that only the ARM9
-// binary will have the functions, not the ARM7, even if this file is common to
-// both CPUs.
+// binaries that call cothread_start(). Currently, both the ARM9 and ARM7
+// binaries use it by default.
 __asm__(".equ __retarget_lock_acquire_reference, __retarget_lock_acquire");
 
 #define DEFAULT_STACK_SIZE_CHILD (1 * 1024)
