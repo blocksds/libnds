@@ -135,7 +135,11 @@ bool tscTouchReadData(touchRawArray *data)
 s32 tscReadTemperature(void)
 {
     // TODO: Should some kind of noise filter be used here too?
+
+    int oldIME = enterCriticalSection();
     u16 temp1 = tscRead(TSC_MEASURE_TEMP1 | TSC_POWER_ON);
     u16 temp2 = tscRead(TSC_MEASURE_TEMP2 | TSC_POWER_AUTO);
+    leaveCriticalSection(oldIME);
+
     return TEMPERATURE_DELTA_MULTIPLIER * (temp2 - temp1) - KELVIN_CELSIUS_DIFF_20_12;
 }
