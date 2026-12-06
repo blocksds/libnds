@@ -540,14 +540,11 @@ static bool fifoInternalSend(u32 *words, u32 word_count)
         }
     }
 
-    // Add the words we're trying to send to the software queue.
+    // Add the words we're trying to send to the software queue so that all
+    // messages are sent in the right order.
 
     for (u32 i = 0; i < word_count; i++)
     {
-        // TODO: Try to write words directly in the hardware TX queue instead of
-        // adding them to the software queue and from there to the hardware
-        // queue.
-
         u32 next = fifo_buffer_alloc_block();
         assert(next != FIFO_BUFFER_TERMINATE); // There should be enough space
 
