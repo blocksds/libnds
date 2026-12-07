@@ -110,12 +110,12 @@ BEGIN_ASM_FUNC cosema_wait
     // Preserve the semaphore pointer in a callee-saved register
     mov     r4, r0
 
-loop:
-
     // Disable interrupts
     mrs     r3, cpsr
     orr     r3, r3, #CPSR_FLAG_IRQ_DIS
     msr     cpsr, r3
+
+loop:
 
     // *sema > 0 ?
     ldr     r1, [r4]

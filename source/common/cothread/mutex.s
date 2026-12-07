@@ -60,11 +60,12 @@ BEGIN_ASM_FUNC comutex_acquire
     // Preserve the mutex pointer in a callee-saved register
     mov     r4, r0
 
-loop:
     // Disable interrupts
     mrs     r0, cpsr
     orr     r0, r0, #CPSR_FLAG_IRQ_DIS
     msr     cpsr, r0
+
+loop:
 
     // Mark the mutex as acquired and fetch its previous state
     mov     r0, #1

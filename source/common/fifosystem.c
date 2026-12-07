@@ -520,7 +520,7 @@ static int fifoProcessThread(void *arg)
 
         // Sleep until there is a new message in the queue
         cothread_yield_irq_or_signal(IRQ_RECV_FIFO, FIFO_WAKEUP_PROCESS_THREAD);
-        cpsrDisableInterrupts();
+        // IRQs should still be disabled after returning
 
         fifoFillBufferFromRxFifo();
     }
@@ -940,39 +940,30 @@ bool fifoInit(void)
 
 void fifoWaitValue32(u32 channel)
 {
-    while (1)
-    {
-        cpsrDisableInterrupts();
-        if (fifoCheckValue32(channel))
-            break;
+    cpsrDisableInterrupts();
+
+    while (!fifoCheckValue32(channel))
         cothread_yield_signal(FIFO_WAKEUP_WAITING_THREADS);
-    }
 
     cpsrEnableInterrupts();
 }
 
 void fifoWaitAddress(u32 channel)
 {
-    while (1)
-    {
-        cpsrDisableInterrupts();
-        if (fifoCheckAddress(channel))
-            break;
+    cpsrDisableInterrupts();
+
+    while (!fifoCheckAddress(channel))
         cothread_yield_signal(FIFO_WAKEUP_WAITING_THREADS);
-    }
 
     cpsrEnableInterrupts();
 }
 
 void fifoWaitDatamsg(u32 channel)
 {
-    while (1)
-    {
-        cpsrDisableInterrupts();
-        if (fifoCheckDatamsg(channel))
-            break;
+    cpsrDisableInterrupts();
+
+    while (!fifoCheckDatamsg(channel))
         cothread_yield_signal(FIFO_WAKEUP_WAITING_THREADS);
-    }
 
     cpsrEnableInterrupts();
 }
