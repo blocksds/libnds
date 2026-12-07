@@ -43,7 +43,7 @@
 // more entries in the queue.
 #define FIFO_BUFFER_TERMINATE   0xFFFF
 
-#define FIFO_EVENT_ID           0x8000F1F0
+#define FIFO_WAKEUP_PROCESS_THREAD  0x8000F1F0
 
 // Global FIFO pool
 // ----------------
@@ -183,7 +183,7 @@ static void fifo_queue_append_block(fifo_queue *queue, int block)
 
 static void fifoRxProcessingThreadWakeUp(void)
 {
-    cothread_send_signal(FIFO_EVENT_ID);
+    cothread_send_signal(FIFO_WAKEUP_PROCESS_THREAD);
 }
 
 // Callbacks to be called whenever there is a new message
@@ -507,7 +507,7 @@ static int fifoProcessThread(void *arg)
         }
 
         // Sleep until there is a new message in the queue
-        cothread_yield_irq_or_signal(IRQ_RECV_FIFO, FIFO_EVENT_ID);
+        cothread_yield_irq_or_signal(IRQ_RECV_FIFO, FIFO_WAKEUP_PROCESS_THREAD);
         cpsrDisableInterrupts();
 
         fifoFillBufferFromRxFifo();
