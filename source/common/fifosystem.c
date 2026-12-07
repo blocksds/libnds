@@ -301,7 +301,7 @@ static void fifoFillTxFifoFromBuffer(void)
 
 // Get all available entries from the hardware RX FIFO and save them in the
 // software RX queue for processing.
-static void fifoFillBufferFromRxFifo(void)
+static bool fifoFillBufferFromRxFifo(void)
 {
     bool any_read = false;
 
@@ -326,6 +326,8 @@ static void fifoFillBufferFromRxFifo(void)
 
     if (any_read)
         cothread_send_signal(FIFO_WAKEUP_WAITING_THREADS);
+
+    return any_read;
 }
 
 // FIFO RX dispatcher thread
@@ -500,13 +502,20 @@ static int fifoProcessThread(void *arg)
 
     while (1)
     {
-        // Process all available messages until the queue becomes empty or the
-        // first message isn't complete.
+        // Process all available messages until the software RX queue becomes
+        // empty (or the first message that we need to process is incomplete
+        // and we need more words to process it).
         while (1)
         {
             bool processed = fifoProcessFirstMessage();
             if (!processed)
-                break;
+            {
+                // Before yielding, make sure that the hardware RX queue is
+                // empty. If it isn't empty, keep handling messages.
+                bool any_read = fifoFillBufferFromRxFifo();
+                if (!any_read)
+                    break;
+            }
         }
 
         // Sleep until there is a new message in the queue
