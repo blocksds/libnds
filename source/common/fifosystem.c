@@ -475,6 +475,7 @@ static bool fifoProcessFirstMessage(void)
     }
     else
     {
+        assert(false);
         fifo_rx_queue.head = POOL_NEXT(block);
         fifo_buffer_free_block(block);
     }
@@ -544,12 +545,15 @@ static bool fifoInternalSend(u32 *words, u32 word_count)
 
         if (fifo_tx_queue.head == FIFO_BUFFER_TERMINATE)
         {
+            // If the TX queue was empty, create it
             fifo_tx_queue.head = next;
         }
         else
         {
+            // If it wasn't empty, append the word to the queue
             POOL_NEXT(fifo_tx_queue.tail) = next;
         }
+
         POOL_DATA(next) = words[i];
         fifo_tx_queue.tail = next;
     }
