@@ -945,7 +945,6 @@ void fifoWaitDatamsg(u32 channel)
     cpsrEnableInterrupts();
 }
 
-
 // Helpers to prevent multiple threads from using the same FIFO channel
 // --------------------------------------------------------------------
 
@@ -953,24 +952,21 @@ static comutex_t fifo_mutex[FIFO_NUM_CHANNELS];
 
 void fifoMutexAcquire(u32 channel)
 {
-    if (channel >= FIFO_NUM_CHANNELS)
-        return;
+    assert(channel < FIFO_NUM_CHANNELS);
 
     comutex_acquire(&fifo_mutex[channel]);
 }
 
 bool fifoMutexTryAcquire(u32 channel)
 {
-    if (channel >= FIFO_NUM_CHANNELS)
-        return false;
+    assert(channel < FIFO_NUM_CHANNELS);
 
     return comutex_try_acquire(&fifo_mutex[channel]);
 }
 
 void fifoMutexRelease(u32 channel)
 {
-    if (channel >= FIFO_NUM_CHANNELS)
-        return;
+    assert(channel < FIFO_NUM_CHANNELS);
 
     comutex_release(&fifo_mutex[channel]);
 }
