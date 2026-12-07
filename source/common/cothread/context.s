@@ -78,14 +78,10 @@ BEGIN_ASM_FUNC_NO_SECTION cothread_context_load_active_thread
     ldr     sp, [r0, #COTHREAD_INFO_CPU_SP_OFFSET]
     ldr     lr, [r0, #COTHREAD_INFO_CPU_LR_OFFSET]
 
-    msr     cpsr, #(CPSR_MODE_ABORT | CPSR_FLAG_IRQ_DIS) // Keep IRQs off
+    // Keep IRQs and FIQs disabled
+    msr     cpsr, #(CPSR_MODE_ABORT | CPSR_FLAG_IRQ_DIS | CPSR_FLAG_FIQ_DIS)
 
     ldr     r1, [r0, #COTHREAD_INFO_CPU_CPSR_OFFSET]
-    // Force interrupts to be enabled whenever a thread is resumed. When
-    // yielding, we have to set CPSR.I so that there are no race conditions,
-    // but we want it to be clear when we resume the thread or all interrupts
-    // will be disabled.
-    bic     r1, r1, #CPSR_FLAG_IRQ_DIS
     msr     spsr, r1
 
     ldr     lr, [r0, #COTHREAD_INFO_CPU_PC_OFFSET]

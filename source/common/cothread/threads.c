@@ -719,8 +719,8 @@ void cothread_yield(void)
     if ((getCPSR() & CPSR_MODE_MASK) != CPSR_MODE_SYSTEM)
         libndsCrash("yield from IRQ");
 
-    // Disable interrupts until the thread is moved to the right list
-    cpsrDisableInterrupts();
+    // Disable interrupts until the thread is rescheduled
+    uint32_t old_cpsr = cpsrCriticalSectionStart();
 
     volatile cothread_info_t *ctx = cothread_active;
 
@@ -732,6 +732,8 @@ void cothread_yield(void)
     cothread_list_active_add_ctx(ctx);
 
     cothread_context_save_and_load_next_active_thread();
+
+    cpsrCriticalSectionEnd(old_cpsr);
 }
 
 void ITCM_FUNC(cothread_yield_irq)(uint32_t mask)
@@ -746,7 +748,7 @@ void ITCM_FUNC(cothread_yield_irq)(uint32_t mask)
         libndsCrash("yield from IRQ");
 
     // Disable interrupts until the thread is moved to the right list
-    cpsrDisableInterrupts();
+    uint32_t old_cpsr = cpsrCriticalSectionStart();
 
     volatile cothread_info_t *ctx = cothread_active;
 
@@ -769,6 +771,8 @@ void ITCM_FUNC(cothread_yield_irq)(uint32_t mask)
     }
 
     cothread_context_save_and_load_next_active_thread();
+
+    cpsrCriticalSectionEnd(old_cpsr);
 }
 
 #ifdef ARM7
@@ -784,7 +788,7 @@ void cothread_yield_irq_aux(uint32_t mask)
         libndsCrash("yield from IRQ");
 
     // Disable interrupts until the thread is moved to the right list
-    cpsrDisableInterrupts();
+    uint32_t old_cpsr = cpsrCriticalSectionStart();
 
     volatile cothread_info_t *ctx = cothread_active;
 
@@ -807,6 +811,8 @@ void cothread_yield_irq_aux(uint32_t mask)
     }
 
     cothread_context_save_and_load_next_active_thread();
+
+    cpsrCriticalSectionEnd(old_cpsr);
 }
 #endif
 
@@ -826,7 +832,7 @@ void ITCM_FUNC(cothread_yield_signal)(uint32_t signal_id)
         return;
 
     // Disable interrupts until the thread is moved to the right list
-    cpsrDisableInterrupts();
+    uint32_t old_cpsr = cpsrCriticalSectionStart();
 
     volatile cothread_info_t *ctx = cothread_active;
 
@@ -840,6 +846,8 @@ void ITCM_FUNC(cothread_yield_signal)(uint32_t signal_id)
     cothread_list_waiting_add_ctx(ctx);
 
     cothread_context_save_and_load_next_active_thread();
+
+    cpsrCriticalSectionEnd(old_cpsr);
 }
 
 void ITCM_FUNC(cothread_yield_irq_or_signal)(uint32_t mask, uint32_t signal_id)
@@ -858,7 +866,7 @@ void ITCM_FUNC(cothread_yield_irq_or_signal)(uint32_t mask, uint32_t signal_id)
         return;
 
     // Disable interrupts until the thread is moved to the right list
-    cpsrDisableInterrupts();
+    uint32_t old_cpsr = cpsrCriticalSectionStart();
 
     volatile cothread_info_t *ctx = cothread_active;
 
@@ -881,6 +889,8 @@ void ITCM_FUNC(cothread_yield_irq_or_signal)(uint32_t mask, uint32_t signal_id)
     }
 
     cothread_context_save_and_load_next_active_thread();
+
+    cpsrCriticalSectionEnd(old_cpsr);
 }
 
 //-------------------------------------------------------------------

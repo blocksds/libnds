@@ -71,6 +71,11 @@ BEGIN_ASM_FUNC IntrMain
     // run with IME = 1 when they are resumed.
     //
     // The only safe thing for us to do is to exit if we detect the issue.
+    //
+    // Note: CPSR.I **can** be 1 when the IRQ dispatcher is called. The CPU can
+    // jump to the IRQ vector the same cycle that we write 1 to it. However, we
+    // don't need to check for it because we have the state of CPSR.I in the
+    // context of each thread.
     ldr     r0, [r12, #OFFSET_IME]
     cmp     r0, #0
     moveq   pc, lr                  // if (IME == 0) return
@@ -201,6 +206,11 @@ main_irq_found:
 interrupt_return:
 #endif
     pop     {lr} // {lr_und}
+
+    // Disable IRQs while in undefined mode. IRQs can still be triggered the
+    // cycle that we disable them, and it isn't safe to be interrupted while in
+    // IRQ mode.
+    msr     cpsr, #(CPSR_MODE_UNDEFINED | CPSR_FLAG_IRQ_DIS | CPSR_FLAG_FIQ_DIS)
 
     // Return to IRQ mode with IRQs and FIQs disabled
     msr     cpsr, #(CPSR_MODE_IRQ | CPSR_FLAG_IRQ_DIS | CPSR_FLAG_FIQ_DIS)
