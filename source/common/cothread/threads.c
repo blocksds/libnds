@@ -1035,10 +1035,7 @@ ARM_CODE void ITCM_FUNC(cothread_context_thread_exit)(uint32_t exit_code)
     // If this is the main() thread, exit the whole program with the exit code
     // returned by main().
     if (ctx == &main_thread_ctx)
-    {
-        cpsrEnableInterrupts();
         exit(ctx->exit_code);
-    }
 
     if (ctx->flags & COTHREAD_DETACHED)
     {
