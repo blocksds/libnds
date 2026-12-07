@@ -274,6 +274,9 @@ check_return:
     stmia   r0, {r4-r11}^ // Writeback not allowed in this mode
     add     r0, r0, #(COTHREAD_INFO_CPU_SP_OFFSET - COTHREAD_INFO_CPU_R4_OFFSET) // Skip r12 for now
     stmia   r0, {sp, lr}^ // Save user version of SP and LR
+    // We're about to access spsr, which is a banked register, so wait one cycle
+    // TODO: Is it really needed, or does the rule only apply to LR, SP, etc?
+    nop
 
     mrs     r1, spsr
     str     r1, [r0, #(COTHREAD_INFO_CPU_CPSR_OFFSET - COTHREAD_INFO_CPU_SP_OFFSET)] // Save cpsr
