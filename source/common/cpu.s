@@ -19,7 +19,11 @@ BEGIN_ASM_FUNC setCPSR
     msr     cpsr, r0
     bx      lr
 
+#ifdef ARM9
 BEGIN_ASM_FUNC cpsrEnableInterrupts itcm
+#else
+BEGIN_ASM_FUNC cpsrEnableInterrupts
+#endif
 
     mrs     r0, cpsr
     bic     r0, r0, #CPSR_FLAG_IRQ_DIS
@@ -27,7 +31,11 @@ BEGIN_ASM_FUNC cpsrEnableInterrupts itcm
 
     bx      lr
 
+#ifdef ARM9
 BEGIN_ASM_FUNC cpsrDisableInterrupts itcm
+#else
+BEGIN_ASM_FUNC cpsrDisableInterrupts
+#endif
 
     mrs     r0, cpsr
     orr     r0, r0, #CPSR_FLAG_IRQ_DIS
@@ -35,7 +43,11 @@ BEGIN_ASM_FUNC cpsrDisableInterrupts itcm
 
     bx      lr
 
+#ifdef ARM9
 BEGIN_ASM_FUNC cpsrCriticalSectionStart itcm
+#else
+BEGIN_ASM_FUNC cpsrCriticalSectionStart
+#endif
 
     mrs     r0, cpsr
     orr     r1, r0, #CPSR_FLAG_IRQ_DIS
@@ -44,7 +56,11 @@ BEGIN_ASM_FUNC cpsrCriticalSectionStart itcm
     // Return old cpsr
     bx      lr
 
+#ifdef ARM9
 BEGIN_ASM_FUNC cpsrCriticalSectionEnd itcm
+#else
+BEGIN_ASM_FUNC cpsrCriticalSectionEnd
+#endif
 
     and     r0, r0, #CPSR_FLAG_IRQ_DIS
 

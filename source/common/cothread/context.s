@@ -21,7 +21,11 @@
 //
 // This means this function isn't useful to preempt threads from an IRQ handler
 // because some parts of the CPU context aren't saved.
+#ifdef ARM9
 BEGIN_ASM_FUNC cothread_context_save_and_load_next_active_thread itcm
+#else
+BEGIN_ASM_FUNC cothread_context_save_and_load_next_active_thread
+#endif
 
     // Save active context
 
