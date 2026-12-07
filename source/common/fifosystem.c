@@ -758,9 +758,15 @@ bool fifoCheckAddress(u32 channel)
     if (channel >= FIFO_NUM_CHANNELS)
         return false;
 
-    fifoRxProcessingThreadWakeUp();
+    bool available = fifo_address_queue[channel].head != FIFO_BUFFER_TERMINATE;
+    if (!available)
+    {
+        fifoRxProcessingThreadWakeUp();
 
-    return fifo_address_queue[channel].head != FIFO_BUFFER_TERMINATE;
+        available = fifo_address_queue[channel].head != FIFO_BUFFER_TERMINATE;
+    }
+
+    return available;
 }
 
 bool fifoCheckDatamsg(u32 channel)
@@ -768,17 +774,21 @@ bool fifoCheckDatamsg(u32 channel)
     if (channel >= FIFO_NUM_CHANNELS)
         return false;
 
-    fifoRxProcessingThreadWakeUp();
+    bool available = fifo_data_queue[channel].head != FIFO_BUFFER_TERMINATE;
+    if (!available)
+    {
+        fifoRxProcessingThreadWakeUp();
 
-    return fifo_data_queue[channel].head != FIFO_BUFFER_TERMINATE;
+        available = fifo_data_queue[channel].head != FIFO_BUFFER_TERMINATE;
+    }
+
+    return available;
 }
 
 int fifoCheckDatamsgLength(u32 channel)
 {
     if (channel >= FIFO_NUM_CHANNELS)
         return -1;
-
-    fifoRxProcessingThreadWakeUp();
 
     if (!fifoCheckDatamsg(channel))
         return -1;
@@ -792,9 +802,16 @@ bool fifoCheckValue32(u32 channel)
     if (channel >= FIFO_NUM_CHANNELS)
         return false;
 
-    fifoRxProcessingThreadWakeUp();
+    bool available = fifo_value32_queue[channel].head != FIFO_BUFFER_TERMINATE;
 
-    return fifo_value32_queue[channel].head != FIFO_BUFFER_TERMINATE;
+    if (!available)
+    {
+        fifoRxProcessingThreadWakeUp();
+
+        available = fifo_value32_queue[channel].head != FIFO_BUFFER_TERMINATE;
+    }
+
+    return available;
 }
 
 // Interrupt handlers
