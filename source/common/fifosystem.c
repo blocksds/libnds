@@ -44,6 +44,7 @@
 #define FIFO_BUFFER_TERMINATE   0xFFFF
 
 #define FIFO_WAKEUP_PROCESS_THREAD  0x8000F1F0
+#define FIFO_WAKEUP_WAITING_THREADS 0x8001F1F0
 
 // Global FIFO pool
 // ----------------
@@ -302,6 +303,8 @@ static void fifoFillTxFifoFromBuffer(void)
 // software RX queue for processing.
 static void fifoFillBufferFromRxFifo(void)
 {
+    bool any_read = false;
+
     while (1)
     {
         if (REG_IPC_FIFO_CR & IPC_FIFO_RECV_EMPTY)
@@ -317,7 +320,12 @@ static void fifoFillBufferFromRxFifo(void)
         POOL_DATA(block) = REG_IPC_FIFO_RX;
 
         fifo_queue_append_block(&fifo_rx_queue, block);
+
+        any_read = true;
     }
+
+    if (any_read)
+        cothread_send_signal(FIFO_WAKEUP_WAITING_THREADS);
 }
 
 // FIFO RX dispatcher thread
@@ -923,12 +931,12 @@ bool fifoInit(void)
 
 void fifoWaitValue32(u32 channel)
 {
-    cpsrDisableInterrupts();
-
-    while (!fifoCheckValue32(channel))
+    while (1)
     {
-        cothread_yield_irq(IRQ_RECV_FIFO);
         cpsrDisableInterrupts();
+        if (fifoCheckValue32(channel))
+            break;
+        cothread_yield_signal(FIFO_WAKEUP_WAITING_THREADS);
     }
 
     cpsrEnableInterrupts();
@@ -936,12 +944,12 @@ void fifoWaitValue32(u32 channel)
 
 void fifoWaitAddress(u32 channel)
 {
-    cpsrDisableInterrupts();
-
-    while (!fifoCheckAddress(channel))
+    while (1)
     {
-        cothread_yield_irq(IRQ_RECV_FIFO);
         cpsrDisableInterrupts();
+        if (fifoCheckAddress(channel))
+            break;
+        cothread_yield_signal(FIFO_WAKEUP_WAITING_THREADS);
     }
 
     cpsrEnableInterrupts();
@@ -949,12 +957,12 @@ void fifoWaitAddress(u32 channel)
 
 void fifoWaitDatamsg(u32 channel)
 {
-    cpsrDisableInterrupts();
-
-    while (!fifoCheckDatamsg(channel))
+    while (1)
     {
-        cothread_yield_irq(IRQ_RECV_FIFO);
         cpsrDisableInterrupts();
+        if (fifoCheckDatamsg(channel))
+            break;
+        cothread_yield_signal(FIFO_WAKEUP_WAITING_THREADS);
     }
 
     cpsrEnableInterrupts();
