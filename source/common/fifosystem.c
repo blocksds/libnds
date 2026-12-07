@@ -344,10 +344,10 @@ ALIGN(8) static uint8_t DTCM_BSS_VAR(fifo_thread_stack)[1024];
 // completely received (or the queue is empty) it returns false.
 static bool fifoProcessFirstMessage(void)
 {
-    if (fifo_rx_queue.head == FIFO_BUFFER_TERMINATE)
+    u32 block = fifo_rx_queue.head;
+    if (block == FIFO_BUFFER_TERMINATE)
         return false;
 
-    u32 block = fifo_rx_queue.head;
     u32 data = POOL_DATA(block);
 
     u32 channel = fifo_msg_unpack_channel(data);
