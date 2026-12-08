@@ -6,6 +6,9 @@
 ///
 /// @brief Contains a system tick counter that can be used by other parts of
 /// libnds and other libraries and user code.
+///
+/// The system counter requires timer LIBNDS_TIMER_SYSTEM_COUNTER and system
+/// counter tasks also require timer LIBNDS_TIMER_TICK_DISPATCHER.
 
 #ifndef LIBNDS_NDS_SYSTEM_COUNTER_H__
 #define LIBNDS_NDS_SYSTEM_COUNTER_H__
