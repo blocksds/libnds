@@ -4,41 +4,32 @@
 
 #include <unistd.h>
 
+#include <nds/cpu.h>
 #include <nds/cothread.h>
 #include <nds/interrupts.h>
 #include <nds/system_counter.h>
 
-// This implementation needs to be improved when system counter tasks are
-// implemented.
-
 int usleep(useconds_t usec)
 {
-    uint64_t now = systemCounterGetTicks();
-    uint64_t end = now + systemCounterUsecsToTicks(usec);
+    // Configure a task to send a signal after 'usec' microseconds. Then, yield
+    // and wait for it.
 
-    while (1)
-    {
-        now = systemCounterGetTicks();
-        if (now >= end)
-            return 0;
+    uint32_t signal_id = (uint32_t)cothread_get_current() | BIT(31);
 
-        // Only yield if we have to wait for a long time
-        if ((end - now) > 100)
-            cothread_yield();
-    }
+    uint32_t old_cpsr = cpsrCriticalSectionStart();
+
+    system_counter_task_t task;
+    systemCounterTaskNewSendSignal(&task, signal_id, systemCounterUsecsToTicks(usec));
+
+    cothread_yield_signal(signal_id);
+
+    cpsrCriticalSectionEnd(old_cpsr);
+
+    return 0;
 }
 
 unsigned int sleep(unsigned int seconds)
 {
-    uint64_t now = systemCounterGetTicks();
-    uint64_t end = now + systemCounterUsecsToTicks(seconds * 1000000);
-
-    while (1)
-    {
-        now = systemCounterGetTicks();
-        if (now >= end)
-            return 0;
-
-        cothread_yield_irq(IRQ_TIMER(LIBNDS_TIMER_SYSTEM_COUNTER));
-    }
+    usleep(seconds * 1000000);
+    return 0;
 }
