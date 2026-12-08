@@ -128,6 +128,9 @@ ITCM_CODE static void systemCounterTaskProcess(void)
 
             uint64_t delta = target - now;
 
+            // If the wait time is too long, wait for as long as we can. After
+            // systemCounterTaskProcess() is called, it can readjust the wait
+            // period.
             if (delta > INT32_MAX)
                 delta = INT32_MAX;
 

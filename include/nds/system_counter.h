@@ -65,7 +65,7 @@ static inline u32 systemCounterTicksToMsec(u32 ticks)
 /// Converts microseconds to system counter ticks.
 ///
 /// @param us
-///     Number of microseconds.
+///     Number of microseconds (max 4100943701 us).
 /// @return
 ///     Number of ticks.
 static inline u32 systemCounterUsecsToTicks(u32 us)
@@ -76,7 +76,7 @@ static inline u32 systemCounterUsecsToTicks(u32 us)
 /// Converts milliseconds to system counter ticks.
 ///
 /// @param ms
-///     Number of milliseconds.
+///     Number of milliseconds (max 4100943 ms).
 /// @return
 ///     Number of ticks.
 static inline u32 systemCounterMsecsToTicks(u32 ms)
