@@ -5,6 +5,7 @@
 #include <assert.h>
 #include <stdlib.h>
 
+#include <nds/cothread.h>
 #include <nds/cpu_asm.h>
 #include <nds/exceptions.h>
 #include <nds/interrupts.h>
@@ -174,6 +175,36 @@ bool systemCounterTaskRemove(system_counter_task_t *task)
     leaveCriticalSection(oldIME);
 
     return success;
+}
+
+static uint32_t system_counter_signal_semaphore_handler(void *arg)
+{
+    cosema_t *sema = arg;
+    cosema_signal(sema);
+
+    return 0;
+}
+
+void systemCounterTaskNewSignalSemaphore(system_counter_task_t *task, cosema_t *sema,
+                                         uint32_t next_event_ticks)
+{
+    systemCounterTaskNew(task, system_counter_signal_semaphore_handler,
+                         (void *)sema, next_event_ticks);
+}
+
+static uint32_t system_counter_send_signal_handler(void *arg)
+{
+    uint32_t signal_id = (uint32_t)arg;
+    cothread_send_signal(signal_id);
+
+    return 0;
+}
+
+void systemCounterTaskNewSendSignal(system_counter_task_t *task, uint32_t signal_id,
+                                    uint32_t next_event_ticks)
+{
+    systemCounterTaskNew(task, system_counter_send_signal_handler,
+                         (void *)signal_id, next_event_ticks);
 }
 
 // ----------------------------------------------------------------------------

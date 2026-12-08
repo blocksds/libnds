@@ -22,6 +22,7 @@ extern "C" {
 // 523.656 KHz (a resolution of around 2 us). This way there is only an
 // interrupt every 8 frames.
 
+#include <nds/cothread.h>
 #include <nds/ndstypes.h>
 #include <nds/timers.h>
 
@@ -136,6 +137,34 @@ void systemCounterTaskNew(system_counter_task_t *task,
 ///     It returns true on success, false on failure (if the task wasn't already
 ///     scheduled).
 bool systemCounterTaskRemove(system_counter_task_t *task);
+
+/// Shedules a task that signals a semaphore after the specified delay.
+///
+/// Use helpers systemCounterUsecsToTicks() and systemCounterMsecsToTicks() to
+/// calculate the ticks easier.
+///
+/// @param task
+///     Pointer to the task context to setup.
+/// @param sema
+///     Sempahore to signal.
+/// @param next_event_ticks
+///     Number of ticks to wait.
+void systemCounterTaskNewSignalSemaphore(system_counter_task_t *task, cosema_t *sema,
+                                         uint32_t next_event_ticks);
+
+/// Shedules a task that sends a signal to all threads after the specified delay.
+///
+/// Use helpers systemCounterUsecsToTicks() and systemCounterMsecsToTicks() to
+/// calculate the ticks easier.
+///
+/// @param task
+///     Pointer to the task context to setup.
+/// @param signal_id
+///     Signal ID to send.
+/// @param next_event_ticks
+///     Number of ticks to wait.
+void systemCounterTaskNewSendSignal(system_counter_task_t *task, uint32_t signal_id,
+                                    uint32_t next_event_ticks);
 
 #ifdef __cplusplus
 }
