@@ -2,9 +2,181 @@
 //
 // Copyright (C) 2026 Antonio Niño Díaz
 
+#include <assert.h>
+#include <stdlib.h>
+
 #include <nds/cpu_asm.h>
+#include <nds/exceptions.h>
 #include <nds/interrupts.h>
+#include <nds/system_counter.h>
 #include <nds/timers.h>
+
+// ----------------------------------------------------------------------------
+
+// Important: This code is expected to run from interrupt handlers, so it can't
+// call malloc() or free().
+
+system_counter_task_t *first_task = NULL;
+
+ITCM_CODE static void systemCounterTaskInsertInPlace(system_counter_task_t *task)
+{
+    // Check if the list is empty
+    if (first_task == NULL)
+    {
+        first_task = task;
+        task->next = NULL;
+        return;
+    }
+
+    // Check if we need to insert this before the first entry
+    if (first_task->target_ticks > task->target_ticks)
+    {
+        task->next = first_task;
+        first_task = task;
+        return;
+    }
+
+    // Entries in the middle
+
+    system_counter_task_t *iter = first_task;
+
+    while (iter->next != NULL)
+    {
+        system_counter_task_t *next = iter->next;
+
+        if (next->target_ticks > task->target_ticks)
+        {
+            task->next = next;
+            iter->next = task;
+            return;
+        }
+
+        iter = iter->next;
+    }
+
+    // We've reached the end of the list, add the task to the end
+    iter->next = task;
+    task->next = NULL;
+}
+
+ITCM_CODE static bool systemCounterTaskRemoveFromList(system_counter_task_t *task)
+{
+    if (first_task == task)
+    {
+        first_task = first_task->next;
+        return true;
+    }
+
+    system_counter_task_t *iter = first_task;
+
+    while (iter->next != NULL)
+    {
+        if (iter->next == task)
+        {
+            system_counter_task_t *next = iter->next;
+
+            iter->next = next->next;
+
+            return true;
+        }
+
+        iter = iter->next;
+    }
+
+    return false;
+}
+
+ITCM_CODE static void systemCounterTaskProcess(void)
+{
+    while (1)
+    {
+        if (first_task == NULL)
+        {
+            timerStop(LIBNDS_TIMER_TICK_DISPATCHER);
+            return;
+        }
+
+        system_counter_task_t *task = first_task;
+
+        uint64_t now = systemCounterGetTicks();
+        uint64_t target = task->target_ticks;
+
+        // If we have reached the target, call the handler
+        if (target <= now)
+        {
+            uint32_t ret = 0;
+
+            if (task->handler)
+                ret = task->handler(task->handler_arg);
+
+            // If the task has requested to be rescheduled, do it. If not,
+            // delete it.
+            if (ret == 0)
+            {
+                systemCounterTaskRemoveFromList(task);
+            }
+            else
+            {
+                systemCounterTaskRemoveFromList(task);
+                task->target_ticks += ret;
+                systemCounterTaskInsertInPlace(task);
+            }
+        }
+        else
+        {
+            // If not, setup timer and exit the function
+
+            timerStop(LIBNDS_TIMER_TICK_DISPATCHER);
+
+            uint64_t delta = target - now;
+
+            if (delta > INT32_MAX)
+                delta = INT32_MAX;
+
+            REG_IF = IRQ_TIMER(LIBNDS_TIMER_TICK_DISPATCHER);
+
+            timerStart(LIBNDS_TIMER_TICK_DISPATCHER,
+                       ClockDivider_64, -delta,
+                       systemCounterTaskProcess);
+
+            return;
+        }
+    }
+}
+
+void systemCounterTaskNew(system_counter_task_t *task,
+                          systemCounterTaskHandler handler, void *handler_arg,
+                          uint32_t next_event_ticks)
+{
+    int oldIME = enterCriticalSection();
+
+    uint64_t now = systemCounterGetTicks();
+
+    task->handler = handler;
+    task->handler_arg = handler_arg;
+    task->target_ticks = now + next_event_ticks;
+
+    systemCounterTaskInsertInPlace(task);
+
+    systemCounterTaskProcess();
+
+    leaveCriticalSection(oldIME);
+}
+
+bool systemCounterTaskRemove(system_counter_task_t *task)
+{
+    int oldIME = enterCriticalSection();
+
+    bool success = systemCounterTaskRemoveFromList(task);
+
+    systemCounterTaskProcess();
+
+    leaveCriticalSection(oldIME);
+
+    return success;
+}
+
+// ----------------------------------------------------------------------------
 
 // The bottom 16 bits are left as 0 so that we can create the full timer value
 // by OR'ing the tick count and a timer value read from the timer register.
@@ -44,7 +216,7 @@ ARM_CODE ITCM_CODE uint64_t systemCounterGetTicks(void)
     return count | timer2;
 }
 
-static void system_counter_handler(void)
+ITCM_CODE static void system_counter_handler(void)
 {
     libnds_tick_count += 1 << 16;
 }

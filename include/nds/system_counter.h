@@ -14,9 +14,6 @@
 extern "C" {
 #endif
 
-#include <nds/ndstypes.h>
-#include <nds/timers.h>
-
 // The bus frequency is 33.513982 MHz (a resolution of around 30 ns). A timer
 // with a divider of 1 would trigger interrupts 8 times per frame, which is
 // quite costly.
@@ -24,6 +21,9 @@ extern "C" {
 // The system tick counter uses a divider of 64, so the timer frequency is
 // 523.656 KHz (a resolution of around 2 us). This way there is only an
 // interrupt every 8 frames.
+
+#include <nds/ndstypes.h>
+#include <nds/timers.h>
 
 /// This gets the current value of the system tick counter.
 ///
@@ -79,6 +79,63 @@ static inline u32 systemCounterMsecsToTicks(u32 ms)
 {
     return ((u64)ms * (BUS_CLOCK / 64)) / 1000;
 }
+
+// -----------------------------------------------------------------------------
+
+/// Callback that gets called when a system counter task is triggered.
+///
+/// @param arg
+///     Argument passed to `systemCounterTaskNew()` when the task was created.
+///
+/// @return
+///     The ticks to the next trigger of this task (you can use helpers
+///     systemCounterUsecsToTicks() or systemCounterMsecsToTicks() to calculate
+///     the right value). If the value returned is 0, the task stops.
+typedef uint32_t (*systemCounterTaskHandler)(void *arg);
+
+typedef struct
+{
+    systemCounterTaskHandler handler; // User handler
+    void *handler_arg;      // Value passed to the handler
+    uint64_t target_ticks;  // system counter ticks when the event will happen
+    void *next;             // Pointer to the next system_counter_task_t
+}
+system_counter_task_t;
+
+/// Schedules a system counter task.
+///
+/// This uses the system counter to schedule a task after a specified time.
+/// Use helpers systemCounterUsecsToTicks() and systemCounterMsecsToTicks() to
+/// calculate the ticks easier.
+///
+/// Optionally, you can define a handler that gets called when the specified
+/// time has passed. The handler receives the value in `handler_arg`.
+///
+/// If there is no handler, the task is descheduled after its first occurrence.
+/// If there is a handler, the returned value decides whether it's rescheduled
+/// or not.
+///
+/// @param task
+///     Pointer to the task context to setup.
+/// @param handler
+///     Callback to be called after the specified number of ticks.
+/// @param handler_arg
+///     Argument to pass to the handler.
+/// @param next_event_ticks
+///     Number of ticks to wait for the first occurrence of the task.
+void systemCounterTaskNew(system_counter_task_t *task,
+                          systemCounterTaskHandler handler, void *handler_arg,
+                          uint32_t next_event_ticks);
+
+/// Deschedules a task.
+///
+/// @param task
+///     The task to be removed.
+///
+/// @return
+///     It returns true on success, false on failure (if the task wasn't already
+///     scheduled).
+bool systemCounterTaskRemove(system_counter_task_t *task);
 
 #ifdef __cplusplus
 }
