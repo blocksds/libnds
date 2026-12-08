@@ -115,14 +115,11 @@ system_counter_task_t;
 /// Optionally, you can define a handler that gets called when the specified
 /// time has passed. The handler receives the value in `handler_arg`.
 ///
-/// If there is no handler, the task is descheduled after its first occurrence.
-/// If there is a handler, the returned value decides whether it's rescheduled
-/// or not.
-///
 /// @param task
 ///     Pointer to the task context to setup.
 /// @param handler
-///     Callback to be called after the specified number of ticks.
+///     Callback to be called after the specified number of ticks. It must not
+///     be NULL.
 /// @param handler_arg
 ///     Argument to pass to the handler.
 /// @param next_event_ticks

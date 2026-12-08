@@ -105,10 +105,7 @@ ITCM_CODE static void systemCounterTaskProcess(void)
         // If we have reached the target, call the handler
         if (target <= now)
         {
-            uint32_t ret = 0;
-
-            if (task->handler)
-                ret = task->handler(task->handler_arg);
+            uint32_t ret = task->handler(task->handler_arg);
 
             // If the task has requested to be rescheduled, do it. If not,
             // delete it.
@@ -149,6 +146,8 @@ void systemCounterTaskNew(system_counter_task_t *task,
                           systemCounterTaskHandler handler, void *handler_arg,
                           uint32_t next_event_ticks)
 {
+    assert(handler);
+
     int oldIME = enterCriticalSection();
 
     uint64_t now = systemCounterGetTicks();
