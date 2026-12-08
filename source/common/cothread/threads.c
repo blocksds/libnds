@@ -23,6 +23,7 @@
 #include <nds/memory.h>
 #include <nds/ndstypes.h>
 #include <nds/system.h>
+#include <nds/system_counter.h>
 #include <nds/timers.h>
 
 #include "common/cothread/context.h"
@@ -1113,6 +1114,9 @@ int cothread_main(void *arg)
     // to enter main().
     while ((REG_IPC_SYNC & 0xF) != 0x7);
 #endif
+
+    // Enable the system counter by default in both CPUs
+    systemCounterSetup();
 
     // Enable this by default. libnds uses it for basic FIFO services
     cothread_preemption_enabled = true;
