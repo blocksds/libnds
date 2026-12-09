@@ -96,7 +96,7 @@ ITCM_CODE static void systemCounterTaskProcess(void)
     {
         if (first_task == NULL)
         {
-            timerStop(LIBNDS_TIMER_TICK_DISPATCHER);
+            TIMER_CR(LIBNDS_TIMER_TICK_DISPATCHER) = 0;
             return;
         }
 
@@ -108,17 +108,14 @@ ITCM_CODE static void systemCounterTaskProcess(void)
         // If we have reached the target, call the handler
         if (target <= now)
         {
+            systemCounterTaskRemoveFromList(task);
+
             uint32_t ret = task->handler(task->handler_arg);
 
-            // If the task has requested to be rescheduled, do it. If not,
-            // delete it.
-            if (ret == 0)
+            // If the task has requested to be rescheduled, do it. If not, leave
+            // it alone.
+            if (ret > 0)
             {
-                systemCounterTaskRemoveFromList(task);
-            }
-            else
-            {
-                systemCounterTaskRemoveFromList(task);
                 task->target_ticks += ret;
                 systemCounterTaskInsertInPlace(task);
             }
@@ -126,8 +123,6 @@ ITCM_CODE static void systemCounterTaskProcess(void)
         else
         {
             // If not, setup timer and exit the function
-
-            timerStop(LIBNDS_TIMER_TICK_DISPATCHER);
 
             uint64_t delta = target - now;
 
@@ -144,11 +139,12 @@ ITCM_CODE static void systemCounterTaskProcess(void)
             if (delta > UINT16_MAX)
                 delta = UINT16_MAX;
 
-            REG_IF = IRQ_TIMER(LIBNDS_TIMER_TICK_DISPATCHER);
+            // Stop timer before setting it up
+            TIMER_CR(LIBNDS_TIMER_TICK_DISPATCHER) = 0;
 
-            timerStart(LIBNDS_TIMER_TICK_DISPATCHER,
-                       ClockDivider_64, -delta,
-                       systemCounterTaskProcess);
+            TIMER_DATA(LIBNDS_TIMER_TICK_DISPATCHER) = -delta;
+            TIMER_CR(LIBNDS_TIMER_TICK_DISPATCHER) = ClockDivider_64 |
+                                                     TIMER_IRQ_REQ | TIMER_ENABLE;
 
             return;
         }
@@ -170,6 +166,9 @@ void systemCounterTaskNew(system_counter_task_t *task,
     task->target_ticks = now + next_event_ticks;
 
     systemCounterTaskInsertInPlace(task);
+
+    irqSet(IRQ_TIMER(LIBNDS_TIMER_TICK_DISPATCHER), systemCounterTaskProcess);
+    irqEnable(IRQ_TIMER(LIBNDS_TIMER_TICK_DISPATCHER));
 
     systemCounterTaskProcess();
 
