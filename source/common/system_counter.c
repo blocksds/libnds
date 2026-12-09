@@ -62,6 +62,9 @@ ITCM_CODE static void systemCounterTaskInsertInPlace(system_counter_task_t *task
 
 ITCM_CODE static bool systemCounterTaskRemoveFromList(system_counter_task_t *task)
 {
+    if (first_task == NULL)
+        return false;
+
     if (first_task == task)
     {
         first_task = first_task->next;
