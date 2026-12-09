@@ -132,10 +132,17 @@ ITCM_CODE static void systemCounterTaskProcess(void)
             uint64_t delta = target - now;
 
             // If the wait time is too long, wait for as long as we can. After
-            // systemCounterTaskProcess() is called, it can readjust the wait
-            // period.
-            if (delta > INT32_MAX)
-                delta = INT32_MAX;
+            // systemCounterTaskProcess() is called, it can reschedule itself
+            // again.
+            //
+            // The maximum delay supported by this timer in milliseconds is:
+            //
+            //     (UINT16_MAX * 1000) * (BUS_CLOCK / 64) = 125 ms (aprox)
+            //
+            // Any delay longer than that will need more than one cycle of
+            // scheduling.
+            if (delta > UINT16_MAX)
+                delta = UINT16_MAX;
 
             REG_IF = IRQ_TIMER(LIBNDS_TIMER_TICK_DISPATCHER);
 
