@@ -138,6 +138,15 @@ void systemCounterTaskNew(system_counter_task_t *task,
 ///     scheduled).
 bool systemCounterTaskRemove(system_counter_task_t *task);
 
+/// Checks if a task is active or not.
+///
+/// @param task
+///     The task to be checked.
+///
+/// @return
+///     It returns true if the task is still scheduled, false otherwise.
+bool systemCounterTaskIsActive(system_counter_task_t *task);
+
 /// Shedules a task that signals a semaphore after the specified delay.
 ///
 /// Use helpers systemCounterUsecsToTicks() and systemCounterMsecsToTicks() to

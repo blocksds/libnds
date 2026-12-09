@@ -179,6 +179,30 @@ bool systemCounterTaskRemove(system_counter_task_t *task)
     return success;
 }
 
+bool systemCounterTaskIsActive(system_counter_task_t *task)
+{
+    int oldIME = enterCriticalSection();
+
+    system_counter_task_t *iter = first_task;
+
+    bool found = false;
+
+    while (iter != NULL)
+    {
+        if (iter == task)
+        {
+            found = true;
+            break;
+        }
+
+        iter = iter->next;
+    }
+
+    leaveCriticalSection(oldIME);
+
+    return found;
+}
+
 static uint32_t system_counter_signal_semaphore_handler(void *arg)
 {
     cosema_t *sema = arg;
