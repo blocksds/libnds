@@ -962,8 +962,10 @@ ARM_CODE void ITCM_FUNC(cothread_send_irq_aux)(uint32_t irq_mask)
 }
 #endif // ARM7
 
-void ITCM_FUNC(cothread_send_signal)(uint32_t signal_id)
+bool ITCM_FUNC(cothread_send_signal)(uint32_t signal_id)
 {
+    bool received = false;
+
     int oldIME = enterCriticalSection();
 
     volatile cothread_info_t *ctx = cothread_list_waiting;
@@ -978,12 +980,15 @@ void ITCM_FUNC(cothread_send_signal)(uint32_t signal_id)
             // TODO: Optimize removing so that we don't need a doubly linked list
             cothread_list_waiting_remove_ctx(ctx);
             cothread_list_active_add_ctx(ctx);
+            received = true;
         }
 
         ctx = next;
     }
 
     leaveCriticalSection(oldIME);
+
+    return received;
 }
 
 //-------------------------------------------------------------------

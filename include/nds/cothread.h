@@ -350,7 +350,10 @@ void cothread_yield_irq_or_signal(uint32_t mask, uint32_t signal_id);
 ///
 /// @param signal_id
 ///     A user-defined number.
-void cothread_send_signal(uint32_t signal_id);
+///
+/// @return
+///     It returns true if any thread has received the signal, false if not.
+bool cothread_send_signal(uint32_t signal_id);
 
 /// Returns ID of the thread that is running currently.
 ///
