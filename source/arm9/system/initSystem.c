@@ -18,6 +18,7 @@
 #include <nds/memory.h>
 #include <nds/ndstypes.h>
 #include <nds/system.h>
+#include <nds/system_counter.h>
 #include <nds/timers.h>
 
 #include "common/libnds_internal.h"
@@ -120,4 +121,7 @@ void __attribute__((weak)) initSystem(void)
 
     __transferRegion()->bootcode = __system_bootstub;
     irqEnable(IRQ_VBLANK);
+
+    // Enable the system counter
+    systemCounterSetup();
 }
