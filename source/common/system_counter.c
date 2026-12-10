@@ -90,6 +90,16 @@ ITCM_CODE static bool systemCounterTaskRemoveFromList(system_counter_task_t *tas
     return false;
 }
 
+ITCM_CODE static void systemCounterSetupTimer(uint16_t ticks)
+{
+    // Stop timer before setting it up
+    TIMER_CR(LIBNDS_TIMER_TICK_DISPATCHER) = 0;
+
+    TIMER_DATA(LIBNDS_TIMER_TICK_DISPATCHER) = ticks;
+    TIMER_CR(LIBNDS_TIMER_TICK_DISPATCHER) = ClockDivider_64 |
+                                             TIMER_IRQ_REQ | TIMER_ENABLE;
+}
+
 ITCM_CODE static void systemCounterTaskProcess(void)
 {
     while (1)
@@ -139,16 +149,42 @@ ITCM_CODE static void systemCounterTaskProcess(void)
             if (delta > UINT16_MAX)
                 delta = UINT16_MAX;
 
-            // Stop timer before setting it up
-            TIMER_CR(LIBNDS_TIMER_TICK_DISPATCHER) = 0;
-
-            TIMER_DATA(LIBNDS_TIMER_TICK_DISPATCHER) = -delta;
-            TIMER_CR(LIBNDS_TIMER_TICK_DISPATCHER) = ClockDivider_64 |
-                                                     TIMER_IRQ_REQ | TIMER_ENABLE;
+            systemCounterSetupTimer(-delta);
 
             return;
         }
     }
+}
+
+// This function configures the timer to fire as soon as the first task needs to
+// be handled. However, it doesn't call any handler if the target time has
+// already passed. Some code needs to setup other things before the timer
+// interrupt is allowed to happen, like the sleep() and usleep() functions.
+static void systemCounterTaskScheduleFirst(void)
+{
+    if (first_task == NULL)
+    {
+        TIMER_CR(LIBNDS_TIMER_TICK_DISPATCHER) = 0;
+        return;
+    }
+
+    system_counter_task_t *task = first_task;
+
+    uint64_t now = systemCounterGetTicks();
+    uint64_t target = task->target_ticks;
+
+    // If we have reached the target, call the handler as soon as possible.
+    if (target <= now)
+        target = now + 1;
+
+    // If not, setup timer and exit the function
+
+    uint64_t delta = target - now;
+
+    if (delta > UINT16_MAX)
+        delta = UINT16_MAX;
+
+    systemCounterSetupTimer(-delta);
 }
 
 void systemCounterTaskNew(system_counter_task_t *task,
@@ -170,7 +206,7 @@ void systemCounterTaskNew(system_counter_task_t *task,
     irqSet(IRQ_TIMER(LIBNDS_TIMER_TICK_DISPATCHER), systemCounterTaskProcess);
     irqEnable(IRQ_TIMER(LIBNDS_TIMER_TICK_DISPATCHER));
 
-    systemCounterTaskProcess();
+    systemCounterTaskScheduleFirst();
 
     leaveCriticalSection(oldIME);
 }
@@ -181,7 +217,7 @@ bool systemCounterTaskRemove(system_counter_task_t *task)
 
     bool success = systemCounterTaskRemoveFromList(task);
 
-    systemCounterTaskProcess();
+    systemCounterTaskScheduleFirst();
 
     leaveCriticalSection(oldIME);
 
