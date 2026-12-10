@@ -452,6 +452,19 @@ bool cosema_try_wait(cosema_t *sema);
 ///     Pointer to the semaphore.
 void cosema_wait(cosema_t *sema);
 
+/// Waits in a loop until the semaphore is signalled or it runs out of time.
+///
+/// The main body of the loop yields after each try so that other threads can
+/// take control of the CPU and eventually signal the semaphore.
+///
+/// @param sema
+///     Pointer to the semaphore.
+///
+/// @return
+///     If the semaphore has been signalled it returns true. If not, false
+///     (timeout).
+bool cosema_wait_timeout(cosema_t *sema, uint32_t timeout_us);
+
 // Private thread information. It is private to the library, but exposed here
 // to make it possible to write tests for cothread.
 typedef struct
