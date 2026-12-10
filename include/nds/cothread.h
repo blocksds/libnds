@@ -388,6 +388,20 @@ bool comutex_try_acquire(comutex_t *mutex);
 ///     Pointer to the mutex.
 void comutex_acquire(comutex_t *mutex);
 
+/// Waits in a loop until the mutex is available or it runs out of time.
+///
+/// The main body of the loop yields after each try so that other threads can
+/// take control of the CPU and eventually release the mutex.
+///
+/// @param mutex
+///     Pointer to the mutex.
+/// @param timeout_us
+///     Maximum time to wait in microseconds. If 0, it waits forever.
+///
+/// @return
+///     It returns true if the mutex has been acquired, false if not (timeout).
+bool comutex_acquire_timeout(comutex_t *mutex, uint32_t timeout_us);
+
 /// Releases a mutex.
 ///
 /// It also sends a signal to all threads that may be waiting for this mutex.
