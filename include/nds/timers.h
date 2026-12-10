@@ -35,8 +35,8 @@ extern "C" {
 #define LIBNDS_DEFAULT_TIMER_WIFI   3 // Used by DSWiFI
 #endif
 
-#define LIBNDS_TIMER_SYSTEM_COUNTER  2
-#define LIBNDS_TIMER_TICK_DISPATCHER 3
+#define LIBNDS_TIMER_TICK_DISPATCHER 2
+#define LIBNDS_TIMER_SYSTEM_COUNTER  3
 
 /// Returns a dereferenced pointer to the data register for timer control
 /// register.
