@@ -146,12 +146,25 @@ LIBNDS_DEPRECATED void initClockIRQ(void);
 
 /// Initialize the RTC and setup a timer interrupt to update the time.
 ///
-/// Please, use LIBNDS_DEFAULT_TIMER_RTC as timer index unless you have a very
-/// good reason to not do so.
+/// initClockIRQSystemTimer() is preferred because it reuses the hardware timers
+/// used by the system counter module of libnds. That module helps developers
+/// schedule any number of tasks by only using two hardware timers.
+/// initClockIRQSystemTimer() takes advantage of that, DSWiFi too.  If you don't
+/// use DSWiFi or the system counter of libnds you can save one hardware timer
+/// by using initClockIRQTimer().
 ///
 /// @param timer
 ///     Timer index to use.
 void initClockIRQTimer(int timer);
+
+/// Initialize the RTC and setup a task to update the time.
+///
+/// This uses the system counter of libnds to setup a task that synchronizes the
+/// time every second.
+///
+/// @param timer
+///     Timer index to use.
+void initClockIRQSystemTask(void);
 
 /// Fills the provided rtcTime structure with the current time.
 ///

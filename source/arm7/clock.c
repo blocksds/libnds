@@ -14,6 +14,7 @@
 #include <nds/ipc.h>
 #include <nds/timers.h>
 #include <nds/system.h>
+#include <nds/system_counter.h>
 
 #include "common/libnds_internal.h"
 
@@ -176,11 +177,6 @@ LIBNDS_DEPRECATED void rtcSetTime(uint8_t *time)
 
     // FIXME: range checking on the data we tell it
     rtcTransaction(command, 4, 0, 0);
-}
-
-static void syncRTC(void)
-{
-    __transferRegion()->unixTime++;
 }
 
 /* Nonzero if `y' is a leap year, else zero. */
@@ -366,10 +362,15 @@ void resyncClock(void)
     __transferRegion()->unixTime = __mktime(&dstime);
 }
 
+static void libndsSyncRTC(void)
+{
+    __transferRegion()->unixTime++;
+}
+
 LIBNDS_DEPRECATED void initClockIRQ(void)
 {
     REG_RCNT = 0x8100;
-    irqSet(IRQ_RTC, syncRTC);
+    irqSet(IRQ_RTC, libndsSyncRTC);
 
     // Reset the clock if needed
     rtcReset();
@@ -405,5 +406,29 @@ void initClockIRQTimer(int timer)
     resyncClock();
 
     // Setup a timer that triggers an interrupt once per second
-    timerStart(timer, ClockDivider_1024, TIMER_FREQ_1024(1), syncRTC);
+    timerStart(timer, ClockDivider_1024, TIMER_FREQ_1024(1), libndsSyncRTC);
+}
+
+static system_counter_task_t libnds_rtc_task;
+
+static uint32_t libndsSyncRTCTask(void *arg)
+{
+    (void)arg;
+
+    __transferRegion()->unixTime++;
+
+    return systemCounterMsecsToTicks(1000);
+}
+
+void initClockIRQSystemTask(void)
+{
+    // Reset the clock if needed
+    rtcReset();
+
+    // Read all time settings on first start
+    resyncClock();
+
+    // Setup a system task to increase the seconds value every second
+    systemCounterTaskNew(&libnds_rtc_task, libndsSyncRTCTask, NULL,
+                         systemCounterMsecsToTicks(1000));
 }
