@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: CC0-1.0
 #
-# SPDX-FileContributor: Antonio Niño Díaz, 2023
+# SPDX-FileContributor: Antonio Niño Díaz, 2023-2026
 
 BLOCKSDS	?= /opt/blocksds/core
 BLOCKSDSEXT	?= /opt/blocksds/external
@@ -21,7 +21,7 @@ SYMS		:= source/libnds.syms
 ifneq ($(DEBUG),1)
 DEFINES		:= -DNDEBUG
 else
-CFLAGS		+= -fstack-protector-strong
+CFLAGS		:= -fstack-protector-strong
 endif
 
 # Libraries
@@ -81,22 +81,22 @@ WARNFLAGS	:= -Wall -Wextra -Wpedantic -Wstrict-prototypes -Wshadow
 INCLUDEFLAGS	:= $(foreach path,$(INCLUDEDIRS),-I$(path)) \
 		   $(foreach path,$(LIBDIRS),-I$(path)/include)
 
-ASFLAGS		+= -g -x assembler-with-cpp $(DEFINES) $(ARCH) \
+ASFLAGS		:= -g -x assembler-with-cpp $(DEFINES) $(ARCH) \
 		   -mthumb $(INCLUDEFLAGS) \
-		   -ffunction-sections -fdata-sections
+		   -ffunction-sections -fdata-sections $(ASFLAGS)
 
-CFLAGS		+= -g -std=gnu23 $(WARNFLAGS) $(DEFINES) $(ARCH) \
+CFLAGS		:= -g -std=gnu23 $(WARNFLAGS) $(DEFINES) $(ARCH) \
 		   -mthumb $(INCLUDEFLAGS) -Os \
 		   -masm-syntax-unified \
 		   -ffunction-sections -fdata-sections \
-		   -fomit-frame-pointer
+		   -fomit-frame-pointer $(CFLAGS)
 
-CXXFLAGS	+= -g -std=gnu++23 $(WARNFLAGS) $(DEFINES) $(ARCH) \
+CXXFLAGS	:= -g -std=gnu++23 $(WARNFLAGS) $(DEFINES) $(ARCH) \
 		   -mthumb $(INCLUDEFLAGS) -Os \
 		   -masm-syntax-unified \
 		   -ffunction-sections -fdata-sections \
 		   -fno-exceptions -fno-rtti \
-		   -fomit-frame-pointer
+		   -fomit-frame-pointer $(CXXFLAGS)
 
 # Intermediate build files
 # ------------------------
