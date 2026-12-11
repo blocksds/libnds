@@ -87,11 +87,13 @@ ASFLAGS		+= -g -x assembler-with-cpp $(DEFINES) $(ARCH) \
 
 CFLAGS		+= -g -std=gnu23 $(WARNFLAGS) $(DEFINES) $(ARCH) \
 		   -mthumb $(INCLUDEFLAGS) -Os \
+		   -masm-syntax-unified \
 		   -ffunction-sections -fdata-sections \
 		   -fomit-frame-pointer
 
 CXXFLAGS	+= -g -std=gnu++23 $(WARNFLAGS) $(DEFINES) $(ARCH) \
 		   -mthumb $(INCLUDEFLAGS) -Os \
+		   -masm-syntax-unified \
 		   -ffunction-sections -fdata-sections \
 		   -fno-exceptions -fno-rtti \
 		   -fomit-frame-pointer

@@ -116,7 +116,6 @@ ARM_CODE void normalizef32(int32_t *a)
     register uint32_t Hi;
 
     asm (
-        ".syntax unified \n\t"
         "ldm %[a], {r1,r2,r3} \n\t"
         "smull %[Lo],%[Hi], r1, r1 \n\t"
         "smlal %[Lo],%[Hi], r2, r2 \n\t"
