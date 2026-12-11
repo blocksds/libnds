@@ -83,7 +83,7 @@ loop:
     blx     cothread_yield_signal
 #else
     ldr     r1, =cothread_yield_signal
-    mov     lr, yield_ret
+    adr     lr, yield_ret
     bx      r1
 yield_ret:
 #endif
