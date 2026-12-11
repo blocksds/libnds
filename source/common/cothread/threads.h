@@ -12,6 +12,6 @@ void cothread_list_active_add_ctx(volatile cothread_info_t *ctx);
 cothread_t cothread_create_internal(cothread_info_t *ctx,
                                     int (*entrypoint)(void *), void *arg,
                                     void *stack_base, void *stack_top,
-                                    void *tls, uint16_t flags);
+                                    void *tls, int8_t priority, uint16_t flags);
 
 #endif // LIBNDS_THREADS_H__

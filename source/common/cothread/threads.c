@@ -26,6 +26,7 @@
 #include <nds/timers.h>
 
 #include "common/cothread/context.h"
+#include "common/cothread/threads.h"
 
 // Generate a reference to __retarget_lock_acquire(). This will force the linker
 // to add the version of the function included in libnds.

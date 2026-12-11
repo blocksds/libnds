@@ -913,12 +913,10 @@ bool fifoInit(void)
     // Start FIFO processing thread
     extern char __tls_fifo_start[];
 
-    cothread_t id = cothread_create_internal(&fifo_thread_ctx,
+    cothread_create_internal(&fifo_thread_ctx,
                              fifoProcessThread, NULL,
                              &fifo_thread_stack[0], &fifo_thread_stack[sizeof(fifo_thread_stack)],
-                             __tls_fifo_start, 0);
-
-    cothread_set_priority(id, 64);
+                             __tls_fifo_start, 64, 0);
 
     int oldIME = enterCriticalSection();
 
