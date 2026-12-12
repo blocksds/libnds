@@ -23,6 +23,7 @@
 #include <nds/memory.h>
 #include <nds/ndstypes.h>
 #include <nds/system.h>
+#include <nds/system_counter.h>
 #include <nds/timers.h>
 
 #include "common/cothread/context.h"
@@ -1017,6 +1018,34 @@ ARM_CODE static int ITCM_FUNC(cothread_sleep)(void *arg)
 }
 
 //-------------------------------------------------------------------
+
+static system_counter_task_t cothread_time_slice_task;
+
+static uint32_t cothread_setup_time_slicing_task(void *arg)
+{
+    return (uint32_t)arg;
+}
+
+void cothread_setup_time_slicing_system_counter(uint16_t irqs_per_second)
+{
+    int oldIME = enterCriticalSection();
+
+    if (systemCounterTaskIsActive(&cothread_time_slice_task))
+        systemCounterTaskRemove(&cothread_time_slice_task);
+
+    if (irqs_per_second > 0)
+    {
+        uint32_t ticks = systemCounterUsecsToTicks(1000000 / irqs_per_second);
+
+        // Pass the number of ticks to the handler so that the task is repeated
+        // regularly.
+        systemCounterTaskNew(&cothread_time_slice_task,
+                            cothread_setup_time_slicing_task,
+                            (void *)ticks, ticks);
+    }
+
+    leaveCriticalSection(oldIME);
+}
 
 void cothread_setup_time_slicing(int timer, uint16_t irqs_per_second)
 {

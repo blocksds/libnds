@@ -170,12 +170,35 @@ cothread_t cothread_create_manual(cothread_entrypoint_t entrypoint, void *arg,
 ///     Thread changes are relatively slow, so having a high preemption
 ///     frequency can slow down programs that are CPU-bound.
 ///
+/// @warning
+///     Use cothread_setup_time_slicing_system_counter() instead unless you
+///     really want to use a hardware timer.
+///
 /// @param timer
 ///     Hardware timer to use (0-3).
 /// @param irqs_per_second
 ///     Number of interruptions per second. A sensible value would be 60 * 10 or
 ///     60 * 20. 0 disables the timer and the interrupt associated to it.
 void cothread_setup_time_slicing(int timer, uint16_t irqs_per_second);
+
+/// Initializes a system counter task to do time slicing.
+///
+/// This function isn't normally required. Every time an IRQ is handled by the
+/// global interrupt dispatcher, the active thread is saved and the next thread
+/// in the list is resumed.
+///
+/// This function sets up a task to cause IRQs at a regular frequency to force
+/// more thread changes even if the thread hasn't manually yielded or there
+/// hasn't been any other IRQ.
+///
+/// @note
+///     Thread changes are relatively slow, so having a high preemption
+///     frequency can slow down programs that are CPU-bound.
+///
+/// @param irqs_per_second
+///     Number of interruptions per second. A sensible value would be 60 * 10 or
+///     60 * 20. 0 disables the task.
+void cothread_setup_time_slicing_system_counter(uint16_t irqs_per_second);
 
 /// Gets the priority of the specified thread.
 ///
