@@ -261,6 +261,14 @@ int cothread_detach(cothread_t thread);
 ///     errno.
 bool cothread_has_joined(cothread_t thread);
 
+/// Terminates the current thread.
+///
+/// Terminating the main() thread causes the application to end.
+///
+/// @param exit_code
+///     Exit code returned in non-detached threads.
+LIBNDS_NORETURN void cothread_exit(int exit_code);
+
 /// If the thread has ended, this function returns the exit code.
 ///
 /// Don't call this if the thread is detached, it will never return an exit code

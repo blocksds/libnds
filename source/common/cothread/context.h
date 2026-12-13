@@ -16,9 +16,6 @@
 void cothread_context_initialize(cothread_info_t *ctx, void *sp_top,
                                  int (*user_entrypoint)(void*), void *arg);
 
-// This is called when a function thread returns
-void cothread_context_thread_exit(uint32_t exit_code);
-
 // Save CPU context, load the next thread and switch to it. To be used from
 // yield functions (not from the IRQ handler).
 void cothread_context_save_and_load_next_active_thread(void);

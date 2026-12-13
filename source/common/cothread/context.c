@@ -7,8 +7,6 @@
 #include <nds/cpu_asm.h>
 #include <nds/cothread.h>
 
-#include "common/cothread/context.h"
-
 void cothread_context_initialize(cothread_info_t *ctx, void *sp_top,
                                  int (*user_entrypoint)(void*), void *arg)
 {
@@ -17,7 +15,7 @@ void cothread_context_initialize(cothread_info_t *ctx, void *sp_top,
     // Top of the thread stack
     ctx->cpu.sp = (uintptr_t)sp_top;
     // When the user entrypoint returns, jump here
-    ctx->cpu.lr = (uintptr_t)cothread_context_thread_exit;
+    ctx->cpu.lr = (uintptr_t)cothread_exit;
     // User function to be called
     ctx->cpu.pc = (uintptr_t)user_entrypoint;
 

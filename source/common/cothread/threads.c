@@ -1067,8 +1067,7 @@ void cothread_setup_time_slicing(int timer, uint16_t irqs_per_second)
 
 //-------------------------------------------------------------------
 
-__attribute__((noreturn))
-ARM_CODE void ITCM_FUNC(cothread_context_thread_exit)(uint32_t exit_code)
+LIBNDS_NORETURN void cothread_exit(int exit_code)
 {
     cpsrDisableInterrupts();
 
