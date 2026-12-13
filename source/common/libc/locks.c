@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Zlib
 //
-// Copyright (C) 2024 Antonio Niño Díaz
+// Copyright (C) 2024-2026 Antonio Niño Díaz
 
 #include <stdio.h>
 
-#include <nds/exceptions.h>
 #include <nds/cothread.h>
+#include <nds/exceptions.h>
+#include <nds/interrupts.h>
 
 #include <sys/lock.h>
 
@@ -13,10 +14,10 @@ void *__aeabi_read_tp(void);
 
 struct __lock
 {
-    comutex_t mutex;
-    int recursion;
-    void *thread_owner;
     bool used;
+    comutex_t mutex;
+    uint16_t recursion;
+    void *thread_owner;
 };
 
 #define MAX_LOCKS   (FOPEN_MAX + 1)
@@ -26,6 +27,8 @@ struct __lock __lock___libc_recursive_mutex;
 
 void __retarget_lock_init_recursive(_LOCK_T *lock)
 {
+    int oldIME = enterCriticalSection();
+
     int selection = -1;
     for (int i = 0; i < MAX_LOCKS; i++)
     {
@@ -45,52 +48,34 @@ void __retarget_lock_init_recursive(_LOCK_T *lock)
     (*lock)->recursion = 0;
     (*lock)->thread_owner = NULL; //__aeabi_read_tp();
     (*lock)->used = true;
+
+    leaveCriticalSection(oldIME);
 }
 
 void __retarget_lock_close_recursive(_LOCK_T lock)
 {
+    int oldIME = enterCriticalSection();
+
     for (int i = 0; i < MAX_LOCKS; i++)
     {
         if (&locks[i] == lock)
         {
+            void *this_thread = __aeabi_read_tp();
+
+            if (locks[i].recursion != 0)
+                libndsCrash("Lock close recursion");
+
+            if ((locks[i].thread_owner != this_thread)
+                 && (locks[i].thread_owner != NULL))
+                libndsCrash("Lock close owner");
+
             locks[i].used = false;
+            leaveCriticalSection(oldIME);
             return;
         }
     }
 
-    libndsCrash("Lock close");
-}
-
-void __retarget_lock_acquire_recursive(_LOCK_T lock)
-{
-    void *this_thread = __aeabi_read_tp();
-
-    // Loop until this thread owns the lock, or no thread owns it
-    while (1)
-    {
-        bool acquired = false;
-
-        comutex_acquire(&(lock->mutex));
-
-        if (lock->thread_owner == this_thread)
-        {
-            lock->recursion++;
-            acquired = true;
-        }
-        else if (lock->thread_owner == NULL)
-        {
-            lock->thread_owner = this_thread;
-            lock->recursion++;
-            acquired = true;
-        }
-
-        comutex_release(&(lock->mutex));
-
-        if (acquired)
-            break;
-
-        cothread_yield();
-    }
+    libndsCrash("Lock close invalid");
 }
 
 int __retarget_lock_try_acquire_recursive(_LOCK_T lock)
@@ -111,10 +96,24 @@ int __retarget_lock_try_acquire_recursive(_LOCK_T lock)
         lock->recursion++;
         acquired = true;
     }
+    else
+    {
+        libndsCrash("Lock acquire owner");
+    }
 
     comutex_release(&(lock->mutex));
 
     return acquired;
+}
+
+void __retarget_lock_acquire_recursive(_LOCK_T lock)
+{
+    // Loop until this thread owns the lock, or no thread owns it
+    while (1)
+    {
+        if (__retarget_lock_try_acquire_recursive(lock))
+            break;
+    }
 }
 
 void __retarget_lock_release_recursive(_LOCK_T lock)
@@ -124,7 +123,10 @@ void __retarget_lock_release_recursive(_LOCK_T lock)
     comutex_acquire(&(lock->mutex));
 
     if (lock->thread_owner != this_thread)
-        libndsCrash("Lock release");
+        libndsCrash("Lock release owner");
+
+    if (lock->recursion == 0)
+        libndsCrash("Lock release recursion");
 
     lock->recursion--;
 
