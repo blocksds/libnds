@@ -246,6 +246,15 @@ int cothread_set_priority(cothread_t thread, int8_t priority);
 ///     On success, it returns 0. On failure, it returns -1 and sets errno.
 int cothread_detach(cothread_t thread);
 
+/// Checks whether a thread is detached or not.
+///
+/// @param thread
+///     The thread to check.
+///
+/// @return
+///     If the thread is detached it returns true. If not, false.
+bool cothread_is_detached(cothread_t thread);
+
 /// Used to determine if a thread is running or if it has ended (joined).
 ///
 /// Don't call this if the thread is detached. It will always return false

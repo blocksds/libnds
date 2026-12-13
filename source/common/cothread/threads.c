@@ -666,6 +666,24 @@ int cothread_detach(cothread_t thread)
     return ret;
 }
 
+bool cothread_is_detached(cothread_t thread)
+{
+    int oldIME = enterCriticalSection();
+
+    cothread_info_t *ctx = (cothread_info_t *)thread;
+
+    bool ret;
+
+    if (ctx->flags & COTHREAD_DETACHED)
+        ret = true;
+    else
+        ret = false;
+
+    leaveCriticalSection(oldIME);
+
+    return ret;
+}
+
 bool cothread_has_joined(cothread_t thread)
 {
     bool joined;
