@@ -90,6 +90,8 @@ __attribute__((noreturn)) void pthread_exit(void *retval);
 int pthread_join(pthread_t thread, void **retval);
 int pthread_atfork(void (*prepare)(void), void (*parent)(void),
                    void (*child)(void));
+int pthread_getconcurrency(void);
+int pthread_setconcurrency(int new_level);
 
 // =============================================================================
 

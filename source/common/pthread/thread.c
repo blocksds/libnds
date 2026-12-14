@@ -98,3 +98,25 @@ int pthread_atfork(void (*prepare)(void), void (*parent)(void),
     (void)child;
     libndsCrash(__func__);
 }
+
+int pthread_getconcurrency(void)
+{
+    return 1;
+}
+
+int pthread_setconcurrency(int new_level)
+{
+    if (new_level < 0)
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    if (new_level > 1)
+    {
+        errno = EAGAIN;
+        return -1;
+    }
+
+    return 0;
+}
