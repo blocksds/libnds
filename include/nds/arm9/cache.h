@@ -36,7 +36,7 @@ static inline void IC_InvalidateRange(const void *base, u32 size)
     CP15_FlushICacheRange(base, size);
 }
 
-/// Flush the entire data cache to memory.
+/// Write pending changes to memory and invalidate the entire data cache.
 static inline void DC_FlushAll(void)
 {
     CP15_CleanAndFlushDCache();
@@ -53,14 +53,13 @@ static inline void DC_FlushRange(const void *base, u32 size)
     CP15_CleanAndFlushDCacheRange(base, size);
 }
 
-/// Invalidate the entire data cache.
+/// Invalidate the entire data cache without writing pending changes.
 ///
 /// @warning
 ///     This is almost guaranteed to cause memory corruption in your program.
 ///     It's even worse, because it will only happen in real hardware (emulators
 ///     don't emulate the cache). This function is only needed if you are
-///     turning the MPU on or off, there is no reason to use outside it
-///     otherwise.
+///     turning the MPU on or off, otherwise you want DC_FlushAll();
 static inline void DC_InvalidateAll(void)
 {
     CP15_FlushDCache();
