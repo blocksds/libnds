@@ -42,6 +42,8 @@
 #define PTHREAD_PRIO_NONE           31
 #define PTHREAD_PRIO_PROTECT        32
 
+#define PTHREAD_BARRIER_SERIAL_THREAD   35
+
 // =============================================================================
 
 typedef struct
@@ -173,5 +175,33 @@ int pthread_mutex_lock(pthread_mutex_t *mutex);
 int pthread_mutex_timedlock(pthread_mutex_t *restrict mutex,
                             const struct timespec *restrict abstime);
 int pthread_mutex_unlock(pthread_mutex_t *mutex);
+
+// =============================================================================
+
+typedef struct
+{
+    uint8_t unused;
+}
+pthread_barrierattr_t;
+
+int pthread_barrierattr_destroy(pthread_barrierattr_t *attr);
+int pthread_barrierattr_init(pthread_barrierattr_t *attr);
+int pthread_barrierattr_getpshared(const pthread_barrierattr_t *restrict attr,
+                                   int *restrict pshared);
+int pthread_barrierattr_setpshared(pthread_barrierattr_t *attr, int pshared);
+
+// =============================================================================
+
+typedef struct
+{
+    uint8_t expected;
+    uint8_t waiting;
+}
+pthread_barrier_t;
+
+int pthread_barrier_init(pthread_barrier_t *restrict barrier,
+                         const pthread_barrierattr_t *restrict attr, unsigned count);
+int pthread_barrier_destroy(pthread_barrier_t *barrier);
+int pthread_barrier_wait(pthread_barrier_t *barrier);
 
 #endif // LIBNDS_PTHREAD_H__
