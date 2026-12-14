@@ -71,7 +71,7 @@ int pthread_join(pthread_t thread, void **retval)
         return -1;
     }
 
-    if (!cothread_is_detached(thread))
+    if (cothread_is_detached(thread))
     {
         errno = EINVAL;
         return -1;
