@@ -22,8 +22,12 @@ int pthread_spin_init(pthread_spinlock_t *lock, int pshared)
         return -1;
     }
 
+    uint32_t old_cpsr = cpsrCriticalSectionStart();
+
     comutex_init(&(lock->mutex));
     lock->owner = 0;
+
+    cpsrCriticalSectionEnd(old_cpsr);
 
     return 0;
 }
