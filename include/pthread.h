@@ -9,6 +9,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <time.h>
 
 #include <nds/cothread.h>
 
@@ -28,6 +29,18 @@
 
 #define PTHREAD_PROCESS_SHARED      15
 #define PTHREAD_PROCESS_PRIVATE     16
+
+#define PTHREAD_MUTEX_ROBUST        20
+#define PTHREAD_MUTEX_STALLED       21
+
+#define PTHREAD_MUTEX_ERRORCHECK    25
+#define PTHREAD_MUTEX_NORMAL        26
+#define PTHREAD_MUTEX_RECURSIVE     27
+#define PTHREAD_MUTEX_DEFAULT       PTHREAD_MUTEX_NORMAL
+
+#define PTHREAD_PRIO_INHERIT        30
+#define PTHREAD_PRIO_NONE           31
+#define PTHREAD_PRIO_PROTECT        32
 
 // =============================================================================
 
@@ -107,5 +120,58 @@ int pthread_spin_destroy(pthread_spinlock_t *lock);
 int pthread_spin_lock(pthread_spinlock_t *lock);
 int pthread_spin_trylock(pthread_spinlock_t *lock);
 int pthread_spin_unlock(pthread_spinlock_t *lock);
+
+// =============================================================================
+
+typedef struct
+{
+    uint8_t type;
+}
+pthread_mutexattr_t;
+
+int pthread_mutexattr_init(pthread_mutexattr_t *attr);
+int pthread_mutexattr_destroy(pthread_mutexattr_t *attr);
+int pthread_mutexattr_gettype(const pthread_mutexattr_t *restrict attr,
+                              int *restrict type);
+int pthread_mutexattr_settype(pthread_mutexattr_t *attr, int type);
+int pthread_mutexattr_getrobust(const pthread_mutexattr_t *restrict attr,
+                                int *restrict robust);
+int pthread_mutexattr_setrobust(pthread_mutexattr_t *attr, int robust);
+int pthread_mutexattr_getpshared(const pthread_mutexattr_t *restrict attr,
+                                 int *restrict pshared);
+int pthread_mutexattr_setpshared(pthread_mutexattr_t *attr, int pshared);
+int pthread_mutexattr_getprotocol(const pthread_mutexattr_t *restrict attr,
+                                  int *restrict protocol);
+int pthread_mutexattr_setprotocol(pthread_mutexattr_t *attr, int protocol);
+int pthread_mutexattr_getprioceiling(const pthread_mutexattr_t *restrict attr,
+                                     int *restrict prioceiling);
+int pthread_mutexattr_setprioceiling(pthread_mutexattr_t *attr, int prioceiling);
+
+// =============================================================================
+
+typedef struct
+{
+    cothread_t owner;
+    comutex_t lock;
+    uint8_t type;
+    uint16_t recursion;
+}
+pthread_mutex_t;
+
+#define PTHREAD_MUTEX_INITIALIZER { 0, 0, PTHREAD_MUTEX_DEFAULT, 0 }
+
+int pthread_mutex_init(pthread_mutex_t *restrict mutex,
+                       const pthread_mutexattr_t *restrict attr);
+int pthread_mutex_destroy(pthread_mutex_t *mutex);
+int pthread_mutex_consistent(pthread_mutex_t *mutex);
+int pthread_mutex_getprioceiling(const pthread_mutex_t *restrict mutex,
+                                 int *restrict prioceiling);
+int pthread_mutex_setprioceiling(pthread_mutex_t *restrict mutex,
+                                 int prioceiling, int *restrict old_ceiling);
+int pthread_mutex_trylock(pthread_mutex_t *mutex);
+int pthread_mutex_lock(pthread_mutex_t *mutex);
+int pthread_mutex_timedlock(pthread_mutex_t *restrict mutex,
+                            const struct timespec *restrict abstime);
+int pthread_mutex_unlock(pthread_mutex_t *mutex);
 
 #endif // LIBNDS_PTHREAD_H__
