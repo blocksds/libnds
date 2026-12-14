@@ -98,7 +98,7 @@ int __retarget_lock_try_acquire_recursive(_LOCK_T lock)
     }
     else
     {
-        libndsCrash("Lock acquire owner");
+        // A different thread owns this lock, we need to wait.
     }
 
     comutex_release(&(lock->mutex));
