@@ -20,14 +20,14 @@
 #define PTHREAD_CREATE_DETACHED     1
 #define PTHREAD_CREATE_JOINABLE     2
 
-#define PTHREAD_INHERIT_SCHED       1
-#define PTHREAD_EXPLICIT_SCHED      2
+#define PTHREAD_INHERIT_SCHED       5
+#define PTHREAD_EXPLICIT_SCHED      6
 
-#define PTHREAD_SCOPE_SYSTEM        1
-#define PTHREAD_SCOPE_PROCESS       2
+#define PTHREAD_SCOPE_SYSTEM        10
+#define PTHREAD_SCOPE_PROCESS       11
 
-#define PTHREAD_PROCESS_SHARED      1
-#define PTHREAD_PROCESS_PRIVATE     2
+#define PTHREAD_PROCESS_SHARED      15
+#define PTHREAD_PROCESS_PRIVATE     16
 
 // =============================================================================
 
