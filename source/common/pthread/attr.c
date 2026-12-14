@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: Zlib
+//
+// Copyright (C) 2026 Antonio Niño Díaz
+
+#include <errno.h>
+#include <pthread.h>
+
+#include <nds/exceptions.h>
+
+int pthread_attr_init(pthread_attr_t *attr)
+{
+    if (attr == NULL)
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    // Use a default size bigger than cothread_create()
+    attr->stack_size = 4 * 1024;
+    attr->detached = false;
+
+    return 0;
+}
+
+int pthread_attr_destroy(pthread_attr_t *attr)
+{
+    if (attr == NULL)
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    // Nothing to do
+
+    return 0;
+}
+
+int pthread_attr_setscope(pthread_attr_t *attr, int scope)
+{
+    if (attr == NULL)
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    if (scope == PTHREAD_SCOPE_PROCESS)
+    {
+        errno = ENOTSUP;
+        return -1;
+    }
+    else if (scope == PTHREAD_SCOPE_SYSTEM)
+    {
+        // This is the only one supported
+        return 0;
+    }
+    else
+    {
+        errno = EINVAL;
+        return -1;
+    }
+}
+
+int pthread_attr_getscope(const pthread_attr_t *restrict attr,
+                          int *restrict scope)
+{
+    if ((attr == NULL) || (scope == NULL))
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    *scope = PTHREAD_SCOPE_SYSTEM;
+    return 0;
+}
+
+int pthread_attr_setguardsize(pthread_attr_t *attr, size_t guardsize)
+{
+    if ((attr == NULL) || (guardsize != 0))
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    return 0;
+}
+
+int pthread_attr_getguardsize(const pthread_attr_t *restrict attr,
+                              size_t *restrict guardsize)
+{
+    if ((attr == NULL) || (guardsize == NULL))
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    *guardsize = 0;
+    return 0;
+}
+
+int pthread_attr_setdetachstate(pthread_attr_t *attr, int detachstate)
+{
+    if (attr == NULL)
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    if (detachstate == PTHREAD_CREATE_DETACHED)
+    {
+        attr->detached = true;
+        return 0;
+    }
+    else if (detachstate == PTHREAD_CREATE_JOINABLE)
+    {
+        attr->detached = false;
+        return 0;
+    }
+    else
+    {
+        errno = EINVAL;
+        return -1;
+    }
+}
+
+int pthread_attr_getdetachstate(const pthread_attr_t *attr, int *detachstate)
+{
+    if ((attr == NULL) || (detachstate == NULL))
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    *detachstate = attr->detached ? PTHREAD_CREATE_DETACHED : PTHREAD_CREATE_JOINABLE;
+    return 0;
+}
+
+__attribute__((deprecated))
+int pthread_attr_setstackaddr(pthread_attr_t *attr, void *stackaddr)
+{
+    (void)attr;
+    (void)stackaddr;
+    libndsCrash(__func__);
+}
+
+__attribute__((deprecated))
+int pthread_attr_getstackaddr(const pthread_attr_t *restrict attr,
+                              void **restrict stackaddr)
+{
+    (void)attr;
+    (void)stackaddr;
+    libndsCrash(__func__);
+}
+
+int pthread_attr_setstacksize(pthread_attr_t *attr, size_t stacksize)
+{
+    if (attr == NULL)
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    if (stacksize < PTHREAD_STACK_MIN)
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    attr->stack_size = stacksize;
+    return 0;
+}
+
+int pthread_attr_getstacksize(const pthread_attr_t *restrict attr,
+                              size_t *restrict stacksize)
+{
+    if (attr == NULL)
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    *stacksize = attr->stack_size;
+    return 0;
+}
+
+int pthread_attr_setstack(pthread_attr_t *attr,
+                          void *stackaddr, size_t stacksize)
+{
+    (void)attr;
+    (void)stackaddr;
+    (void)stacksize;
+    libndsCrash(__func__);
+}
+
+int pthread_attr_getstack(const pthread_attr_t *restrict attr,
+                          void **restrict stackaddr, size_t *restrict stacksize)
+{
+    (void)attr;
+    (void)stackaddr;
+    (void)stacksize;
+    libndsCrash(__func__);
+}
+
+int pthread_attr_setinheritsched(pthread_attr_t *attr, int inheritsched)
+{
+    (void)attr;
+    (void)inheritsched;
+    libndsCrash(__func__);
+}
+
+int pthread_attr_getinheritsched(const pthread_attr_t *restrict attr,
+                                 int *restrict inheritsched)
+{
+    (void)attr;
+    (void)inheritsched;
+    libndsCrash(__func__);
+}
+
+int pthread_attr_setschedparam(pthread_attr_t *restrict attr,
+                               const struct sched_param *restrict param)
+{
+    (void)attr;
+    (void)param;
+    libndsCrash(__func__);
+}
+
+int pthread_attr_getschedparam(const pthread_attr_t *restrict attr,
+                               struct sched_param *restrict param)
+{
+    (void)attr;
+    (void)param;
+    libndsCrash(__func__);
+}
+
+int pthread_attr_setschedpolicy(pthread_attr_t *attr, int policy)
+{
+    (void)attr;
+    (void)policy;
+    libndsCrash(__func__);
+}
+
+int pthread_attr_getschedpolicy(const pthread_attr_t *restrict attr,
+                                int *restrict policy)
+{
+    (void)attr;
+    (void)policy;
+    libndsCrash(__func__);
+}
