@@ -149,7 +149,8 @@ static inline void set_tls(void *tls)
     __tls = (uint8_t *)tls - TCB_SIZE;
 }
 
-void cothread_set_active_thread(cothread_info_t *ctx)
+// Called from assembly code in ARM mode.
+ARM_CODE void cothread_set_active_thread(cothread_info_t *ctx)
 {
     cothread_active = ctx;
 
