@@ -787,6 +787,9 @@ void ITCM_FUNC(cothread_yield_irq)(uint32_t mask)
     {
         ctx->wait_signal_id = COTHREAD_NO_SIGNAL;
         ctx->wait_irq_mask = mask;
+#ifdef ARM7
+        ctx->wait_irq_aux_mask = 0;
+#endif
         cothread_list_waiting_add_ctx(ctx);
     }
 
@@ -826,6 +829,7 @@ void cothread_yield_irq_aux(uint32_t mask)
     else
     {
         ctx->wait_signal_id = COTHREAD_NO_SIGNAL;
+        ctx->wait_irq_mask = 0;
         ctx->wait_irq_aux_mask = mask;
         cothread_list_waiting_add_ctx(ctx);
     }
@@ -863,6 +867,9 @@ void ITCM_FUNC(cothread_yield_signal)(uint32_t signal_id)
 
     ctx->wait_signal_id = signal_id;
     ctx->wait_irq_mask = 0;
+#ifdef ARM7
+    ctx->wait_irq_aux_mask = 0;
+#endif
     cothread_list_waiting_add_ctx(ctx);
 
     cothread_context_save_and_load_next_active_thread();
@@ -905,6 +912,9 @@ void ITCM_FUNC(cothread_yield_irq_or_signal)(uint32_t mask, uint32_t signal_id)
     {
         ctx->wait_signal_id = signal_id;
         ctx->wait_irq_mask = mask;
+#ifdef ARM7
+        ctx->wait_irq_aux_mask = 0;
+#endif
         cothread_list_waiting_add_ctx(ctx);
     }
 
