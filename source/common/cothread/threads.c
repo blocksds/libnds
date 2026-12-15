@@ -944,7 +944,6 @@ ARM_CODE void ITCM_FUNC(cothread_send_irq)(uint32_t irq_mask)
         // Check if the IRQ mask contains the received IRQ mask
         if (ctx->wait_irq_mask & irq_mask)
         {
-            // TODO: Optimize removing so that we don't need a doubly linked list
             cothread_list_waiting_remove_ctx(ctx);
             cothread_list_active_add_ctx(ctx);
             handled = true;
@@ -977,7 +976,6 @@ ARM_CODE void ITCM_FUNC(cothread_send_irq_aux)(uint32_t irq_mask)
         // Check if the IRQ mask contains the received IRQ mask
         if (ctx->wait_irq_aux_mask & irq_mask)
         {
-            // TODO: Optimize removing so that we don't need a doubly linked list
             cothread_list_waiting_remove_ctx(ctx);
             cothread_list_active_add_ctx(ctx);
             handled = true;
@@ -1006,7 +1004,6 @@ bool ITCM_FUNC(cothread_send_signal)(uint32_t signal_id)
         // Check if the signal ID matches
         if (ctx->wait_signal_id == signal_id)
         {
-            // TODO: Optimize removing so that we don't need a doubly linked list
             cothread_list_waiting_remove_ctx(ctx);
             cothread_list_active_add_ctx(ctx);
             received = true;
