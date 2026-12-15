@@ -78,12 +78,12 @@ ALIGN(8) static uint8_t DTCM_BSS_VAR(sleep_stack)[192];
 
 // Linked lists of threads. The first entry in cothread_list_active is the
 // next active thread.
-static volatile cothread_info_t *DTCM_BSS_VAR(cothread_list_active);
-static volatile cothread_info_t *DTCM_BSS_VAR(cothread_list_waiting);
-static volatile cothread_info_t *DTCM_BSS_VAR(cothread_list_finished);
+static cothread_info_t *DTCM_BSS_VAR(cothread_list_active);
+static cothread_info_t *DTCM_BSS_VAR(cothread_list_waiting);
+static cothread_info_t *DTCM_BSS_VAR(cothread_list_finished);
 
 // Current active thread
-volatile cothread_info_t *DTCM_BSS_VAR(cothread_active);
+cothread_info_t *DTCM_BSS_VAR(cothread_active);
 
 bool cothread_preemption_enabled = false;
 
@@ -149,7 +149,7 @@ static inline void set_tls(void *tls)
     __tls = (uint8_t *)tls - TCB_SIZE;
 }
 
-void cothread_set_active_thread(volatile cothread_info_t *ctx)
+void cothread_set_active_thread(cothread_info_t *ctx)
 {
     cothread_active = ctx;
 
@@ -194,7 +194,7 @@ static void free_anywhere(void *ptr)
 // before the first node of the list. Note that the current active thread is in
 // `cothread_active`, not in this list.
 // Note: Keep this as ARM code to speed up calls from the IRQ handler.
-ARM_CODE void ITCM_FUNC(cothread_list_active_add_ctx)(volatile cothread_info_t *ctx)
+ARM_CODE void ITCM_FUNC(cothread_list_active_add_ctx)(cothread_info_t *ctx)
 {
 #ifndef NDEBUG
     if (!cothread_are_irqs_disabled())
@@ -212,14 +212,14 @@ ARM_CODE void ITCM_FUNC(cothread_list_active_add_ctx)(volatile cothread_info_t *
 
     if (cothread_list_active->priority < new_ctx_priority)
     {
-        ctx->next = (cothread_info_t *)cothread_list_active;
+        ctx->next = cothread_list_active;
         cothread_list_active = ctx;
         return;
     }
 
     // Add context to the list after the first one.
 
-    volatile cothread_info_t *p = cothread_list_active;
+    cothread_info_t *p = cothread_list_active;
 
     while (1)
     {
@@ -239,7 +239,7 @@ ARM_CODE void ITCM_FUNC(cothread_list_active_add_ctx)(volatile cothread_info_t *
 }
 
 // It removes the first context from the list and returns it
-ARM_CODE volatile cothread_info_t *ITCM_FUNC(cothread_list_active_get_and_remove_first_ctx)(void)
+ARM_CODE cothread_info_t *ITCM_FUNC(cothread_list_active_get_and_remove_first_ctx)(void)
 {
     assert(cothread_list_active);
 
@@ -248,7 +248,7 @@ ARM_CODE volatile cothread_info_t *ITCM_FUNC(cothread_list_active_get_and_remove
         libndsCrash(__func__);
 #endif
 
-    volatile cothread_info_t *old_head = cothread_list_active;
+    cothread_info_t *old_head = cothread_list_active;
 
     // Make the head point to the next element
     cothread_list_active = cothread_list_active->next;
@@ -260,7 +260,7 @@ ARM_CODE volatile cothread_info_t *ITCM_FUNC(cothread_list_active_get_and_remove
     return old_head;
 }
 
-static void ITCM_FUNC(cothread_list_waiting_add_ctx)(volatile cothread_info_t *ctx)
+static void ITCM_FUNC(cothread_list_waiting_add_ctx)(cothread_info_t *ctx)
 {
 #ifndef NDEBUG
     if (!cothread_are_irqs_disabled())
@@ -272,15 +272,15 @@ static void ITCM_FUNC(cothread_list_waiting_add_ctx)(volatile cothread_info_t *c
     // interrupt or signal happens.
 
     if (cothread_list_waiting)
-        cothread_list_waiting->prev = (cothread_info_t *)ctx;
+        cothread_list_waiting->prev = ctx;
 
-    ctx->next = (cothread_info_t *)cothread_list_waiting;
+    ctx->next = cothread_list_waiting;
     ctx->prev = NULL;
 
     cothread_list_waiting = ctx;
 }
 
-static void ITCM_FUNC(cothread_list_finished_add_ctx)(volatile cothread_info_t *ctx)
+static void ITCM_FUNC(cothread_list_finished_add_ctx)(cothread_info_t *ctx)
 {
 #ifndef NDEBUG
     if (!cothread_are_irqs_disabled())
@@ -290,12 +290,12 @@ static void ITCM_FUNC(cothread_list_finished_add_ctx)(volatile cothread_info_t *
     // Add new waiting contexts to the front of the list. It doesn't matter
     // where they are added because they will all be deleted at the same time.
 
-    ctx->next = (cothread_info_t *)cothread_list_finished;
+    ctx->next = cothread_list_finished;
 
     cothread_list_finished = ctx;
 }
 
-static void ITCM_FUNC(cothread_list_waiting_remove_ctx)(volatile cothread_info_t *ctx)
+static void ITCM_FUNC(cothread_list_waiting_remove_ctx)(cothread_info_t *ctx)
 {
 #ifndef NDEBUG
     if (!cothread_are_irqs_disabled())
@@ -322,7 +322,7 @@ static void ITCM_FUNC(cothread_list_waiting_remove_ctx)(volatile cothread_info_t
 //-------------------------------------------------------------------
 
 #ifndef NDEBUG
-static void cothread_write_canaries(volatile cothread_info_t *ctx)
+static void cothread_write_canaries(cothread_info_t *ctx)
 {
     uint32_t *canary;
 
@@ -336,7 +336,7 @@ static void cothread_write_canaries(volatile cothread_info_t *ctx)
 }
 
 // Keep this function as ARM code so that the IRQ handler can call this easier
-ARM_CODE void ITCM_FUNC(cothread_check_canaries)(volatile cothread_info_t *ctx)
+ARM_CODE void ITCM_FUNC(cothread_check_canaries)(cothread_info_t *ctx)
 {
     uint32_t *canary;
 
@@ -365,7 +365,7 @@ void cothread_main_thread_set_stack_base(void *base)
 //-------------------------------------------------------------------
 
 __attribute__((noinline))
-static void cothread_delete_internal(volatile cothread_info_t *ctx)
+static void cothread_delete_internal(cothread_info_t *ctx)
 {
     if (ctx->flags & COTHREAD_ALLOCATED_STACK)
         free_fn(ctx->stack_base);
@@ -384,7 +384,7 @@ static void cothread_delete_all_finished_threads(void)
 
     cpsrDisableInterrupts();
 
-    volatile cothread_info_t *ctx = cothread_list_finished;
+    cothread_info_t *ctx = cothread_list_finished;
     cothread_list_finished = NULL;
 
     cpsrEnableInterrupts();
@@ -742,7 +742,7 @@ void cothread_yield(void)
     // Disable interrupts until the thread is rescheduled
     uint32_t old_cpsr = cpsrCriticalSectionStart();
 
-    volatile cothread_info_t *ctx = cothread_active;
+    cothread_info_t *ctx = cothread_active;
 
 #ifndef NDEBUG
     // Check canaries before leaving the thread
@@ -770,7 +770,7 @@ void ITCM_FUNC(cothread_yield_irq)(uint32_t mask)
     // Disable interrupts until the thread is moved to the right list
     uint32_t old_cpsr = cpsrCriticalSectionStart();
 
-    volatile cothread_info_t *ctx = cothread_active;
+    cothread_info_t *ctx = cothread_active;
 
 #ifndef NDEBUG
     // Check canaries before leaving the thread
@@ -813,7 +813,7 @@ void cothread_yield_irq_aux(uint32_t mask)
     // Disable interrupts until the thread is moved to the right list
     uint32_t old_cpsr = cpsrCriticalSectionStart();
 
-    volatile cothread_info_t *ctx = cothread_active;
+    cothread_info_t *ctx = cothread_active;
 
 #ifndef NDEBUG
     // Check canaries before leaving the thread
@@ -858,7 +858,7 @@ void ITCM_FUNC(cothread_yield_signal)(uint32_t signal_id)
     // Disable interrupts until the thread is moved to the right list
     uint32_t old_cpsr = cpsrCriticalSectionStart();
 
-    volatile cothread_info_t *ctx = cothread_active;
+    cothread_info_t *ctx = cothread_active;
 
 #ifndef NDEBUG
     // Check canaries before leaving the thread
@@ -895,7 +895,7 @@ void ITCM_FUNC(cothread_yield_irq_or_signal)(uint32_t mask, uint32_t signal_id)
     // Disable interrupts until the thread is moved to the right list
     uint32_t old_cpsr = cpsrCriticalSectionStart();
 
-    volatile cothread_info_t *ctx = cothread_active;
+    cothread_info_t *ctx = cothread_active;
 
 #ifndef NDEBUG
     // Check canaries before leaving the thread
@@ -933,13 +933,13 @@ ARM_CODE void ITCM_FUNC(cothread_send_irq)(uint32_t irq_mask)
         libndsCrash(__func__);
 #endif
 
-    volatile cothread_info_t *ctx = cothread_list_waiting;
+    cothread_info_t *ctx = cothread_list_waiting;
 
     bool handled = false;
 
     while (ctx != NULL)
     {
-        volatile cothread_info_t *next = ctx->next;
+        cothread_info_t *next = ctx->next;
 
         // Check if the IRQ mask contains the received IRQ mask
         if (ctx->wait_irq_mask & irq_mask)
@@ -965,13 +965,13 @@ ARM_CODE void ITCM_FUNC(cothread_send_irq_aux)(uint32_t irq_mask)
         libndsCrash(__func__);
 #endif
 
-    volatile cothread_info_t *ctx = cothread_list_waiting;
+    cothread_info_t *ctx = cothread_list_waiting;
 
     bool handled = false;
 
     while (ctx != NULL)
     {
-        volatile cothread_info_t *next = ctx->next;
+        cothread_info_t *next = ctx->next;
 
         // Check if the IRQ mask contains the received IRQ mask
         if (ctx->wait_irq_aux_mask & irq_mask)
@@ -995,11 +995,11 @@ bool ITCM_FUNC(cothread_send_signal)(uint32_t signal_id)
 
     int oldIME = enterCriticalSection();
 
-    volatile cothread_info_t *ctx = cothread_list_waiting;
+    cothread_info_t *ctx = cothread_list_waiting;
 
     while (ctx != NULL)
     {
-        volatile cothread_info_t *next = ctx->next;
+        cothread_info_t *next = ctx->next;
 
         // Check if the signal ID matches
         if (ctx->wait_signal_id == signal_id)
@@ -1096,7 +1096,7 @@ LIBNDS_NORETURN void cothread_exit(int exit_code)
 {
     cpsrDisableInterrupts();
 
-    volatile cothread_info_t *ctx = cothread_active;
+    cothread_info_t *ctx = cothread_active;
 
     // Save return value
     ctx->exit_code = exit_code;
