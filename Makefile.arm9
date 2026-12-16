@@ -100,12 +100,14 @@ CFLAGS		:= -g -std=gnu23 $(WARNFLAGS) $(DEFINES) $(ARCH) \
 		   -mthumb $(INCLUDEFLAGS) -O2 \
 		   -masm-syntax-unified \
 		   -ffunction-sections -fdata-sections \
+		   -fwrapv -fno-strict-aliasing \
 		   -fomit-frame-pointer $(CFLAGS)
 
 CXXFLAGS	:= -g -std=gnu++23 $(WARNFLAGS) $(DEFINES) $(ARCH) \
 		   -mthumb $(INCLUDEFLAGS) -O2 \
 		   -masm-syntax-unified \
 		   -ffunction-sections -fdata-sections \
+		   -fwrapv -fno-strict-aliasing \
 		   -fno-exceptions -fno-rtti \
 		   -fomit-frame-pointer $(CXXFLAGS)
 
