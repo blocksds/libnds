@@ -74,13 +74,18 @@ static comutex_t malloc_global_mutex;
 
 // malloc implementations and aliases
 
+#pragma GCC diagnostic push
+
 #pragma GCC diagnostic ignored "-Warray-bounds"
 #pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
 #pragma GCC diagnostic ignored "-Wshadow"
 #pragma GCC diagnostic ignored "-Walloc-size"
 #pragma GCC diagnostic ignored "-Wunused-function"
+#pragma GCC diagnostic ignored "-Wunused-but-set-variable"
 
 #include "dlmalloc_impl.h"
+
+#pragma GCC diagnostic pop
 
 // Create aliases for some functions present in picolibc but not in dlmalloc to
 // prevent the linker from including any malloc code from picolibc.
