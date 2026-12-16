@@ -7,6 +7,10 @@
 #ifndef LIBNDS_PTHREAD_H__
 #define LIBNDS_PTHREAD_H__
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include <stddef.h>
 #include <stdint.h>
 #include <time.h>
@@ -189,5 +193,9 @@ typedef uint8_t pthread_once_t;
 #define PTHREAD_ONCE_INIT { 0 }
 
 int pthread_once(pthread_once_t *once_control, void (*init_routine)(void));
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // LIBNDS_PTHREAD_H__
