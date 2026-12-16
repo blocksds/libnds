@@ -204,4 +204,16 @@ int pthread_barrier_init(pthread_barrier_t *restrict barrier,
 int pthread_barrier_destroy(pthread_barrier_t *barrier);
 int pthread_barrier_wait(pthread_barrier_t *barrier);
 
+// =============================================================================
+
+typedef struct
+{
+    uint8_t done;
+}
+pthread_once_t;
+
+#define PTHREAD_ONCE_INIT { 0 }
+
+int pthread_once(pthread_once_t *once_control, void (*init_routine)(void));
+
 #endif // LIBNDS_PTHREAD_H__
