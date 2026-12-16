@@ -11,6 +11,7 @@
 extern "C" {
 #endif
 
+#include <sched.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <time.h>
@@ -59,11 +60,6 @@ extern "C" {
 // =============================================================================
 
 typedef uint64_t pthread_attr_t;
-
-struct sched_param
-{
-    int sched_priority; // Scheduling priority
-};
 
 int pthread_attr_init(pthread_attr_t *attr);
 int pthread_attr_destroy(pthread_attr_t *attr);
