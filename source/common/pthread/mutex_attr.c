@@ -7,6 +7,8 @@
 
 #include <nds/exceptions.h>
 
+#include "common/pthread/types.h"
+
 int pthread_mutexattr_init(pthread_mutexattr_t *attr)
 {
     if (attr == NULL)
@@ -15,7 +17,10 @@ int pthread_mutexattr_init(pthread_mutexattr_t *attr)
         return -1;
     }
 
-    attr->type = PTHREAD_MUTEX_DEFAULT;
+    libnds_pthread_mutexattr_t *internal = (libnds_pthread_mutexattr_t *)attr;
+
+    internal->type = PTHREAD_MUTEX_DEFAULT;
+
     return 0;
 }
 
@@ -39,7 +44,10 @@ int pthread_mutexattr_gettype(const pthread_mutexattr_t *restrict attr,
         return -1;
     }
 
-    *type = attr->type;
+    libnds_pthread_mutexattr_t *internal = (libnds_pthread_mutexattr_t *)attr;
+
+    *type = internal->type;
+
     return 0;
 }
 
@@ -58,7 +66,10 @@ int pthread_mutexattr_settype(pthread_mutexattr_t *attr, int type)
         return -1;
     }
 
-    attr->type = type;
+    libnds_pthread_mutexattr_t *internal = (libnds_pthread_mutexattr_t *)attr;
+
+    internal->type = type;
+
     return 0;
 }
 

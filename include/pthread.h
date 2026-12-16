@@ -11,12 +11,19 @@
 #include <stdint.h>
 #include <time.h>
 
-#include <nds/cothread.h>
-
 // https://man7.org/linux/man-pages/man7/sched.7.html
 // https://www.man7.org/linux/man-pages/man0/pthread.h.0p.html
 
-#define PTHREAD_STACK_MIN           (512)
+// The defines below have been assigned arbitrary values so that it's easy to
+// check whether functions are receiving the right values or not. If they were
+// all enums from 0 to N it wouldn't be possible to tell them apart. With
+// arbitrary values it's very easy to know if a function is receiving an
+// incorrect value.
+
+// This can be as low as 0, but that could cause issues if it's used in malloc()
+// or similar, so let's give it a non-zero value.
+// https://www.man7.org/linux/man-pages/man0/limits.h.0p.html
+#define PTHREAD_STACK_MIN           (16)
 
 #define PTHREAD_CREATE_DETACHED     1
 #define PTHREAD_CREATE_JOINABLE     2
@@ -33,9 +40,10 @@
 #define PTHREAD_MUTEX_ROBUST        20
 #define PTHREAD_MUTEX_STALLED       21
 
+// The default type must be 0 So that PTHREAD_MUTEX_INITIALIZER works
+#define PTHREAD_MUTEX_NORMAL        0
 #define PTHREAD_MUTEX_ERRORCHECK    25
-#define PTHREAD_MUTEX_NORMAL        26
-#define PTHREAD_MUTEX_RECURSIVE     27
+#define PTHREAD_MUTEX_RECURSIVE     26
 #define PTHREAD_MUTEX_DEFAULT       PTHREAD_MUTEX_NORMAL
 
 #define PTHREAD_PRIO_INHERIT        30
@@ -46,12 +54,7 @@
 
 // =============================================================================
 
-typedef struct
-{
-    size_t stack_size;  // Private: Thread stack size
-    bool detached;      // Private: true if the thread is detached
-}
-pthread_attr_t;
+typedef uint64_t pthread_attr_t;
 
 struct sched_param
 {
@@ -93,7 +96,7 @@ int pthread_attr_getschedpolicy(const pthread_attr_t *restrict attr,
 
 // =============================================================================
 
-typedef cothread_t pthread_t;
+typedef uint32_t pthread_t;
 
 int pthread_create(pthread_t *restrict thread, const pthread_attr_t *restrict attr,
                    void *(*start_routine)(void*), void *restrict arg);
@@ -110,12 +113,7 @@ int pthread_setconcurrency(int new_level);
 
 // =============================================================================
 
-typedef struct
-{
-    comutex_t mutex;
-    cothread_t owner;
-}
-pthread_spinlock_t;
+typedef uint64_t pthread_spinlock_t;
 
 int pthread_spin_init(pthread_spinlock_t *lock, int pshared);
 int pthread_spin_destroy(pthread_spinlock_t *lock);
@@ -125,11 +123,7 @@ int pthread_spin_unlock(pthread_spinlock_t *lock);
 
 // =============================================================================
 
-typedef struct
-{
-    uint8_t type;
-}
-pthread_mutexattr_t;
+typedef uint8_t pthread_mutexattr_t;
 
 int pthread_mutexattr_init(pthread_mutexattr_t *attr);
 int pthread_mutexattr_destroy(pthread_mutexattr_t *attr);
@@ -151,16 +145,9 @@ int pthread_mutexattr_setprioceiling(pthread_mutexattr_t *attr, int prioceiling)
 
 // =============================================================================
 
-typedef struct
-{
-    cothread_t owner;
-    comutex_t lock;
-    uint8_t type;
-    uint16_t recursion;
-}
-pthread_mutex_t;
+typedef uint64_t pthread_mutex_t;
 
-#define PTHREAD_MUTEX_INITIALIZER { 0, 0, PTHREAD_MUTEX_DEFAULT, 0 }
+#define PTHREAD_MUTEX_INITIALIZER { 0 }
 
 int pthread_mutex_init(pthread_mutex_t *restrict mutex,
                        const pthread_mutexattr_t *restrict attr);
@@ -178,11 +165,7 @@ int pthread_mutex_unlock(pthread_mutex_t *mutex);
 
 // =============================================================================
 
-typedef struct
-{
-    uint8_t unused;
-}
-pthread_barrierattr_t;
+typedef uint8_t pthread_barrierattr_t;
 
 int pthread_barrierattr_destroy(pthread_barrierattr_t *attr);
 int pthread_barrierattr_init(pthread_barrierattr_t *attr);
@@ -192,12 +175,7 @@ int pthread_barrierattr_setpshared(pthread_barrierattr_t *attr, int pshared);
 
 // =============================================================================
 
-typedef struct
-{
-    uint8_t expected;
-    uint8_t waiting;
-}
-pthread_barrier_t;
+typedef uint16_t pthread_barrier_t;
 
 int pthread_barrier_init(pthread_barrier_t *restrict barrier,
                          const pthread_barrierattr_t *restrict attr, unsigned count);
@@ -206,11 +184,7 @@ int pthread_barrier_wait(pthread_barrier_t *barrier);
 
 // =============================================================================
 
-typedef struct
-{
-    uint8_t done;
-}
-pthread_once_t;
+typedef uint8_t pthread_once_t;
 
 #define PTHREAD_ONCE_INIT { 0 }
 

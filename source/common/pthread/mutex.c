@@ -9,20 +9,28 @@
 #include <nds/exceptions.h>
 #include <nds/system_counter.h>
 
+#include "common/pthread/types.h"
+
 int pthread_mutex_init(pthread_mutex_t *restrict mutex,
                        const pthread_mutexattr_t *restrict attr)
 {
     uint8_t type = PTHREAD_MUTEX_DEFAULT;
 
     if (attr)
-        type = attr->type;
+    {
+        libnds_pthread_mutexattr_t *internal_attr = (libnds_pthread_mutexattr_t *)attr;
+
+        type = internal_attr->type;
+    }
+
+    libnds_pthread_mutex_t *internal = (libnds_pthread_mutex_t *)mutex;
 
     uint32_t old_cpsr = cpsrCriticalSectionStart();
 
-    comutex_init(&(mutex->lock));
-    mutex->owner = 0;
-    mutex->recursion = 0;
-    mutex->type = type;
+    comutex_init(&(internal->lock));
+    internal->owner = 0;
+    internal->recursion = 0;
+    internal->type = type;
 
     cpsrCriticalSectionEnd(old_cpsr);
 
@@ -37,13 +45,15 @@ int pthread_mutex_destroy(pthread_mutex_t *mutex)
         return -1;
     }
 
+    libnds_pthread_mutex_t *internal = (libnds_pthread_mutex_t *)mutex;
+
     uint32_t old_cpsr = cpsrCriticalSectionStart();
 
     int ret = 0;
 
-    if (mutex->owner == 0)
+    if (internal->owner == 0)
     {
-        mutex->type = 0;
+        internal->type = 0;
     }
     else
     {
@@ -107,15 +117,17 @@ int pthread_mutex_trylock(pthread_mutex_t *mutex)
 
     int ret = -1;
 
+    libnds_pthread_mutex_t *internal = (libnds_pthread_mutex_t *)mutex;
+
     uint32_t old_cpsr = cpsrCriticalSectionStart();
 
     cothread_t current_thread = cothread_get_current();
 
-    if (mutex->type == PTHREAD_MUTEX_NORMAL)
+    if (internal->type == PTHREAD_MUTEX_NORMAL)
     {
-        if (comutex_try_acquire(&(mutex->lock)))
+        if (comutex_try_acquire(&(internal->lock)))
         {
-            mutex->owner = current_thread;
+            internal->owner = current_thread;
             ret = 0;
         }
         else
@@ -123,36 +135,36 @@ int pthread_mutex_trylock(pthread_mutex_t *mutex)
             errno = EBUSY;
         }
     }
-    else if (mutex->type == PTHREAD_MUTEX_ERRORCHECK)
+    else if (internal->type == PTHREAD_MUTEX_ERRORCHECK)
     {
-        if (comutex_try_acquire(&(mutex->lock)))
+        if (comutex_try_acquire(&(internal->lock)))
         {
-            mutex->owner = current_thread;
+            internal->owner = current_thread;
             ret = 0;
         }
         else
         {
-            if (mutex->owner == current_thread)
+            if (internal->owner == current_thread)
                 errno = EDEADLK;
             else
                 errno = EBUSY;
         }
     }
-    else if (mutex->type == PTHREAD_MUTEX_RECURSIVE)
+    else if (internal->type == PTHREAD_MUTEX_RECURSIVE)
     {
-        if (mutex->owner == current_thread)
+        if (internal->owner == current_thread)
         {
             // TODO: Check limit
-            mutex->recursion++;
+            internal->recursion++;
             ret = 0;
         }
-        else if (mutex->owner == 0)
+        else if (internal->owner == 0)
         {
-            assert(mutex->recursion == 0);
+            assert(internal->recursion == 0);
 
-            if (comutex_try_acquire(&(mutex->lock)))
+            if (comutex_try_acquire(&(internal->lock)))
             {
-                mutex->owner = current_thread;
+                internal->owner = current_thread;
                 ret = 0;
             }
             else
@@ -212,10 +224,12 @@ int pthread_mutex_timedlock(pthread_mutex_t *restrict mutex,
     }
     else
     {
+        libnds_pthread_mutex_t *internal = (libnds_pthread_mutex_t *)mutex;
+
         // Use the same signal ID that comutex_release() uses so that this
         // thread wakes up if either the timeout finishes or the mutex has
         // received a signal.
-        uint32_t signal_id = BIT(31) | (uintptr_t)mutex;
+        uint32_t signal_id = BIT(31) | (uintptr_t)&(internal->lock);
 
         system_counter_task_t task;
         systemCounterTaskNewSendSignal(&task, signal_id,
@@ -267,22 +281,24 @@ int pthread_mutex_unlock(pthread_mutex_t *mutex)
 
     int ret = -1;
 
+    libnds_pthread_mutex_t *internal = (libnds_pthread_mutex_t *)mutex;
+
     uint32_t old_cpsr = cpsrCriticalSectionStart();
 
     cothread_t current_thread = cothread_get_current();
 
-    if (mutex->type == PTHREAD_MUTEX_NORMAL)
+    if (internal->type == PTHREAD_MUTEX_NORMAL)
     {
-        comutex_release(&(mutex->lock));
-        mutex->owner = 0;
+        comutex_release(&(internal->lock));
+        internal->owner = 0;
         ret = 0;
     }
-    else if (mutex->type == PTHREAD_MUTEX_ERRORCHECK)
+    else if (internal->type == PTHREAD_MUTEX_ERRORCHECK)
     {
-        if (mutex->owner == current_thread)
+        if (internal->owner == current_thread)
         {
-            comutex_release(&(mutex->lock));
-            mutex->owner = 0;
+            comutex_release(&(internal->lock));
+            internal->owner = 0;
             ret = 0;
         }
         else
@@ -290,19 +306,19 @@ int pthread_mutex_unlock(pthread_mutex_t *mutex)
             errno = EPERM;
         }
     }
-    else if (mutex->type == PTHREAD_MUTEX_RECURSIVE)
+    else if (internal->type == PTHREAD_MUTEX_RECURSIVE)
     {
-        if (mutex->owner == current_thread)
+        if (internal->owner == current_thread)
         {
-            mutex->recursion--;
-            if (mutex->recursion == 0)
+            internal->recursion--;
+            if (internal->recursion == 0)
             {
-                comutex_release(&(mutex->lock));
-                mutex->owner = 0;
+                comutex_release(&(internal->lock));
+                internal->owner = 0;
             }
             ret = 0;
         }
-        else if (mutex->owner == 0)
+        else if (internal->owner == 0)
         {
             errno = EPERM; // TODO: What should we return?
         }

@@ -7,6 +7,8 @@
 
 #include <nds/cpu.h>
 
+#include "common/pthread/types.h"
+
 int pthread_once(pthread_once_t *once_control, void (*init_routine)(void))
 {
     if ((once_control == NULL) || (init_routine == NULL))
@@ -17,12 +19,14 @@ int pthread_once(pthread_once_t *once_control, void (*init_routine)(void))
 
     bool call_routine = false;
 
+    libnds_pthread_once_t *internal = (libnds_pthread_once_t *)once_control;
+
     uint32_t old_cpsr = cpsrCriticalSectionStart();
 
-    if (once_control->done == 0)
+    if (internal->done == 0)
     {
         call_routine = true;
-        once_control->done = 1;
+        internal->done = 1;
     }
 
     cpsrCriticalSectionEnd(old_cpsr);

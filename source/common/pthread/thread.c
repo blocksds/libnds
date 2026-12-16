@@ -8,6 +8,8 @@
 #include <nds/cothread.h>
 #include <nds/exceptions.h>
 
+#include "common/pthread/types.h"
+
 int pthread_create(pthread_t *restrict thread, const pthread_attr_t *restrict attr,
                    void *(*start_routine)(void*), void *restrict arg)
 {
@@ -16,8 +18,10 @@ int pthread_create(pthread_t *restrict thread, const pthread_attr_t *restrict at
 
     if (attr)
     {
-        stack_size = attr->stack_size;
-        if (attr->detached)
+        libnds_pthread_attr_t *internal_attr = (libnds_pthread_attr_t *)attr;
+
+        stack_size = internal_attr->stack_size;
+        if (internal_attr->detached)
             flags |= COTHREAD_DETACHED;
     }
 
@@ -65,7 +69,7 @@ void pthread_exit(void *retval)
 
 int pthread_join(pthread_t thread, void **retval)
 {
-    if (cothread_get_current() == thread)
+    if ((pthread_t)cothread_get_current() == thread)
     {
         errno = EDEADLK;
         return -1;

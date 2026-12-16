@@ -8,6 +8,8 @@
 #include <nds/cpu.h>
 #include <nds/cothread.h>
 
+#include "common/pthread/types.h"
+
 int pthread_barrier_init(pthread_barrier_t *restrict barrier,
                          const pthread_barrierattr_t *restrict attr, unsigned count)
 {
@@ -19,10 +21,12 @@ int pthread_barrier_init(pthread_barrier_t *restrict barrier,
         return -1;
     }
 
+    libnds_pthread_barrier_t *internal = (libnds_pthread_barrier_t *)barrier;
+
     uint32_t old_cpsr = cpsrCriticalSectionStart();
 
-    barrier->expected = count;
-    barrier->waiting = 0;
+    internal->expected = count;
+    internal->waiting = 0;
 
     cpsrCriticalSectionEnd(old_cpsr);
 
@@ -39,12 +43,14 @@ int pthread_barrier_destroy(pthread_barrier_t *barrier)
 
     int ret;
 
+    libnds_pthread_barrier_t *internal = (libnds_pthread_barrier_t *)barrier;
+
     uint32_t old_cpsr = cpsrCriticalSectionStart();
 
-    if (barrier->waiting == 0)
+    if (internal->waiting == 0)
     {
-        barrier->expected = 0;
-        barrier->waiting = 0;
+        internal->expected = 0;
+        internal->waiting = 0;
         ret = 0;
     }
     else
@@ -68,26 +74,28 @@ int pthread_barrier_wait(pthread_barrier_t *barrier)
 
     int ret;
 
+    libnds_pthread_barrier_t *internal = (libnds_pthread_barrier_t *)barrier;
+
     uint32_t old_cpsr = cpsrCriticalSectionStart();
 
-    if (barrier->expected == 0)
+    if (internal->expected == 0)
     {
         errno = EINVAL;
         ret = -1;
     }
     else
     {
-        const uint32_t signal_id = BIT(31) | (uintptr_t)barrier;
+        const uint32_t signal_id = BIT(31) | (uintptr_t)internal;
 
-        if (barrier->waiting == 0)
+        if (internal->waiting == 0)
             ret = PTHREAD_BARRIER_SERIAL_THREAD;
         else
             ret = 0;
 
-        barrier->waiting++;
-        if (barrier->waiting == barrier->expected)
+        internal->waiting++;
+        if (internal->waiting == internal->expected)
         {
-            barrier->waiting = 0; // Reset barrier
+            internal->waiting = 0; // Reset barrier
             cothread_send_signal(signal_id);
         }
         else

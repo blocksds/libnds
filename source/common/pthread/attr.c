@@ -7,6 +7,8 @@
 
 #include <nds/exceptions.h>
 
+#include "common/pthread/types.h"
+
 int pthread_attr_init(pthread_attr_t *attr)
 {
     if (attr == NULL)
@@ -15,9 +17,11 @@ int pthread_attr_init(pthread_attr_t *attr)
         return -1;
     }
 
+    libnds_pthread_attr_t *internal = (libnds_pthread_attr_t *)attr;
+
     // Use a default size bigger than cothread_create()
-    attr->stack_size = 4 * 1024;
-    attr->detached = false;
+    internal->stack_size = 4 * 1024;
+    internal->detached = false;
 
     return 0;
 }
@@ -105,14 +109,16 @@ int pthread_attr_setdetachstate(pthread_attr_t *attr, int detachstate)
         return -1;
     }
 
+    libnds_pthread_attr_t *internal = (libnds_pthread_attr_t *)attr;
+
     if (detachstate == PTHREAD_CREATE_DETACHED)
     {
-        attr->detached = true;
+        internal->detached = true;
         return 0;
     }
     else if (detachstate == PTHREAD_CREATE_JOINABLE)
     {
-        attr->detached = false;
+        internal->detached = false;
         return 0;
     }
     else
@@ -130,7 +136,10 @@ int pthread_attr_getdetachstate(const pthread_attr_t *attr, int *detachstate)
         return -1;
     }
 
-    *detachstate = attr->detached ? PTHREAD_CREATE_DETACHED : PTHREAD_CREATE_JOINABLE;
+    libnds_pthread_attr_t *internal = (libnds_pthread_attr_t *)attr;
+
+    *detachstate = internal->detached ? PTHREAD_CREATE_DETACHED : PTHREAD_CREATE_JOINABLE;
+
     return 0;
 }
 
@@ -165,7 +174,10 @@ int pthread_attr_setstacksize(pthread_attr_t *attr, size_t stacksize)
         return -1;
     }
 
-    attr->stack_size = stacksize;
+    libnds_pthread_attr_t *internal = (libnds_pthread_attr_t *)attr;
+
+    internal->stack_size = stacksize;
+
     return 0;
 }
 
@@ -178,7 +190,10 @@ int pthread_attr_getstacksize(const pthread_attr_t *restrict attr,
         return -1;
     }
 
-    *stacksize = attr->stack_size;
+    libnds_pthread_attr_t *internal = (libnds_pthread_attr_t *)attr;
+
+    *stacksize = internal->stack_size;
+
     return 0;
 }
 
