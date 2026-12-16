@@ -17,7 +17,7 @@ typedef struct
     bool detached;      // true if the thread is detached
 }
 libnds_pthread_attr_t;
-static_assert(sizeof(libnds_pthread_attr_t) >= sizeof(pthread_attr_t));
+static_assert(sizeof(pthread_attr_t) >= sizeof(libnds_pthread_attr_t));
 
 static_assert(sizeof(cothread_t) == sizeof(pthread_t));
 
