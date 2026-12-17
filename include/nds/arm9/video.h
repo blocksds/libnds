@@ -566,7 +566,7 @@ typedef enum
     MODE_1_3D = MODE_1_2D | DISPLAY_BG0_ACTIVE | ENABLE_3D, ///< Video mode 1 with 3D (main engine)
     MODE_2_3D = MODE_2_2D | DISPLAY_BG0_ACTIVE | ENABLE_3D, ///< Video mode 2 with 3D (main engine)
     MODE_3_3D = MODE_3_2D | DISPLAY_BG0_ACTIVE | ENABLE_3D, ///< Video mode 3 with 3D (main engine)
-    MODE_4_3D = MODE_5_2D | DISPLAY_BG0_ACTIVE | ENABLE_3D, ///< Video mode 4 with 3D (main engine)
+    MODE_4_3D = MODE_4_2D | DISPLAY_BG0_ACTIVE | ENABLE_3D, ///< Video mode 4 with 3D (main engine)
     MODE_5_3D = MODE_5_2D | DISPLAY_BG0_ACTIVE | ENABLE_3D, ///< Video mode 5 with 3D (main engine)
     MODE_6_3D = MODE_6_2D | DISPLAY_BG0_ACTIVE | ENABLE_3D, ///< Video mode 6 with 3D (main engine)
 
