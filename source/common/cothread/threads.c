@@ -990,7 +990,8 @@ ARM_CODE void ITCM_FUNC(cothread_send_irq_aux)(uint32_t irq_mask)
 }
 #endif // ARM7
 
-bool ITCM_FUNC(cothread_send_signal)(uint32_t signal_id)
+__attribute__((noinline)) // Don't inline in cothread_send_signal()
+bool ITCM_FUNC(cothread_send_signal_count)(uint32_t signal_id, uint32_t count)
 {
     bool received = false;
 
@@ -1000,6 +1001,9 @@ bool ITCM_FUNC(cothread_send_signal)(uint32_t signal_id)
 
     while (ctx != NULL)
     {
+        if (count == 0)
+            break;
+
         cothread_info_t *next = ctx->next;
 
         // Check if the signal ID matches
@@ -1008,6 +1012,7 @@ bool ITCM_FUNC(cothread_send_signal)(uint32_t signal_id)
             cothread_list_waiting_remove_ctx(ctx);
             cothread_list_active_add_ctx(ctx);
             received = true;
+            count--;
         }
 
         ctx = next;
@@ -1016,6 +1021,11 @@ bool ITCM_FUNC(cothread_send_signal)(uint32_t signal_id)
     leaveCriticalSection(oldIME);
 
     return received;
+}
+
+bool ITCM_FUNC(cothread_send_signal)(uint32_t signal_id)
+{
+    return cothread_send_signal_count(signal_id, UINT32_MAX);
 }
 
 //-------------------------------------------------------------------

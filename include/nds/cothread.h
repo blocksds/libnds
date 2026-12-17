@@ -395,6 +395,23 @@ void cothread_yield_irq_or_signal(uint32_t mask, uint32_t signal_id);
 ///     It returns true if any thread has received the signal, false if not.
 bool cothread_send_signal(uint32_t signal_id);
 
+/// Awake a number threads waiting for the provided signal ID.
+///
+/// Threads waiting for this signal ID will wake up, but only up to the
+/// requested number of threads.
+///
+/// User-defined signal IDs aren't allowed to use numbers greater than
+/// 0x7FFFFFFF. Bit 31 is reserved for system signal IDs.
+///
+/// @param signal_id
+///     A user-defined number.
+/// @param count
+///     Number of threads to wake up.
+///
+/// @return
+///     It returns true if any thread has received the signal, false if not.
+bool cothread_send_signal_count(uint32_t signal_id, uint32_t count);
+
 /// Returns ID of the thread that is running currently.
 ///
 /// @return
