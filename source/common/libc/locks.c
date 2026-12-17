@@ -63,9 +63,7 @@ void __retarget_lock_close_recursive(_LOCK_T lock)
         if (&locks[i] != lock)
             continue;
 
-        void *this_thread = __aeabi_read_tp();
-
-        if (locks[i].thread_owner != this_thread)
+        if (locks[i].thread_owner != 0)
             libndsCrash("R. lock close owner");
 
         if (locks[i].recursion != 0)
@@ -177,9 +175,7 @@ void __retarget_lock_close(_LOCK_T lock)
         if (&locks[i] != lock)
             continue;
 
-        void *this_thread = __aeabi_read_tp();
-
-        if (locks[i].thread_owner != this_thread)
+        if (locks[i].thread_owner != 0)
             libndsCrash("Lock close owner");
 
         locks[i].used = false;
