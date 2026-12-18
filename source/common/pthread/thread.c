@@ -125,3 +125,80 @@ int pthread_setconcurrency(int new_level)
 
     return 0;
 }
+
+int pthread_getcpuclockid(pthread_t thread, clockid_t *clockid)
+{
+    (void)thread;
+
+    if (clockid == NULL)
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    *clockid = 0;
+    return 0;
+}
+
+int pthread_getschedparam(pthread_t thread, int *restrict policy,
+                          struct sched_param *restrict param)
+{
+    (void)thread;
+    (void)policy;
+    (void)param;
+    libndsCrash(__func__);
+}
+
+int pthread_setschedparam(pthread_t thread, int policy,
+                          const struct sched_param *param)
+{
+    (void)thread;
+    (void)policy;
+    (void)param;
+    libndsCrash(__func__);
+}
+
+int pthread_setschedprio(pthread_t thread, int prio)
+{
+    (void)thread;
+    (void)prio;
+    libndsCrash(__func__);
+}
+
+void pthread_cleanup_push(typeof(void (void *)) *routine, void *arg)
+{
+    (void)routine;
+    (void)arg;
+    libndsCrash(__func__);
+}
+
+void pthread_cleanup_pop(int execute)
+{
+    (void)execute;
+    libndsCrash(__func__);
+}
+
+void pthread_testcancel(void)
+{
+    // Do nothing for now
+}
+
+int pthread_cancel(pthread_t thread)
+{
+    (void)thread;
+    libndsCrash(__func__);
+}
+
+int pthread_setcancelstate(int state, int *oldstate)
+{
+    (void)state;
+    (void)oldstate;
+    libndsCrash(__func__);
+}
+
+int pthread_setcanceltype(int type, int *oldtype)
+{
+    (void)type;
+    (void)oldtype;
+    libndsCrash(__func__);
+}

@@ -57,6 +57,14 @@ extern "C" {
 
 #define PTHREAD_BARRIER_SERIAL_THREAD   35
 
+#define PTHREAD_CANCEL_ENABLE       40
+#define PTHREAD_CANCEL_DISABLE      41
+
+#define PTHREAD_CANCEL_ASYNCHRONOUS 45
+#define PTHREAD_CANCEL_DEFERRED     46
+
+#define PTHREAD_CANCELED            ((void *)-1)
+
 // =============================================================================
 
 typedef uint64_t pthread_attr_t;
@@ -110,6 +118,18 @@ int pthread_atfork(void (*prepare)(void), void (*parent)(void),
                    void (*child)(void));
 int pthread_getconcurrency(void);
 int pthread_setconcurrency(int new_level);
+int pthread_getcpuclockid(pthread_t thread, clockid_t *clockid);
+int pthread_getschedparam(pthread_t thread, int *restrict policy,
+                          struct sched_param *restrict param);
+int pthread_setschedparam(pthread_t thread, int policy,
+                          const struct sched_param *param);
+int pthread_setschedprio(pthread_t thread, int prio);
+void pthread_cleanup_push(typeof(void (void *)) *routine, void *arg);
+void pthread_cleanup_pop(int execute);
+void pthread_testcancel(void);
+int pthread_cancel(pthread_t thread);
+int pthread_setcancelstate(int state, int *oldstate);
+int pthread_setcanceltype(int type, int *oldtype);
 
 // =============================================================================
 
