@@ -75,4 +75,12 @@ typedef struct
 libnds_pthread_cond_t;
 static_assert(sizeof(pthread_cond_t) >= sizeof(libnds_pthread_cond_t));
 
+typedef struct
+{
+    cothread_t thread_writing;
+    uint16_t threads_reading_count;
+}
+libnds_pthread_rwlock_t;
+static_assert(sizeof(pthread_rwlock_t) >= sizeof(libnds_pthread_rwlock_t));
+
 #endif // LIBNDS_PTHREAD_TYPES_H__
