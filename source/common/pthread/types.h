@@ -61,4 +61,18 @@ typedef struct
 libnds_pthread_once_t;
 static_assert(sizeof(pthread_once_t) >= sizeof(libnds_pthread_once_t));
 
+typedef struct
+{
+    uint8_t unused;
+}
+libnds_pthread_condattr_t;
+static_assert(sizeof(pthread_condattr_t) >= sizeof(libnds_pthread_condattr_t));
+
+typedef struct
+{
+    uint16_t waiting_threads;
+}
+libnds_pthread_cond_t;
+static_assert(sizeof(pthread_cond_t) >= sizeof(libnds_pthread_cond_t));
+
 #endif // LIBNDS_PTHREAD_TYPES_H__
