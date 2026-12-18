@@ -189,6 +189,10 @@ int pthread_mutex_trylock(pthread_mutex_t *mutex)
 
 int pthread_mutex_lock(pthread_mutex_t *mutex)
 {
+    libnds_pthread_mutex_t *internal = (libnds_pthread_mutex_t *)mutex;
+
+    const uint32_t signal_id = BIT(31) | (uintptr_t)&(internal->lock);
+
     while (1)
     {
         int ret = pthread_mutex_trylock(mutex);
@@ -198,6 +202,8 @@ int pthread_mutex_lock(pthread_mutex_t *mutex)
         // If the lock is busy, wait. If we get any other error, exit
         if (errno != EBUSY)
             return -1;
+
+        cothread_yield_signal(signal_id);
     }
 
     return 0;
