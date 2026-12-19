@@ -35,6 +35,8 @@ extern "C" {
 #include <unistd.h>
 #include <utime.h>
 
+#include <nds/arm9/fat_attributes.h>
+
 /// Maximum number of devices that can be defined by the user
 #define DEVICE_IO_MAX_DEVICES 5
 

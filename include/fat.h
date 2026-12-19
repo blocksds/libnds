@@ -18,6 +18,7 @@ extern "C" {
 #include <stdio.h>
 
 #include <nds/ndstypes.h>
+#include <nds/arm9/fat_attributes.h>
 
 /// This function calls fatInit() with the default cache size (5 pages = 20 KB).
 ///
@@ -129,14 +130,6 @@ static inline int fatInitLookupCacheFile(FILE *file, uint32_t max_buffer_size)
 #define FAT_INIT_LOOKUP_CACHE_NOT_SUPPORTED     -1
 #define FAT_INIT_LOOKUP_CACHE_OUT_OF_MEMORY     -2
 #define FAT_INIT_LOOKUP_CACHE_ALREADY_ALLOCATED -3
-
-// FAT file attributes
-#define ATTR_ARCHIVE    0x20 ///< Archive
-#define ATTR_DIRECTORY  0x10 ///< Directory
-#define ATTR_VOLUME     0x08 ///< Volume (Unused in FatFs)
-#define ATTR_SYSTEM     0x04 ///< System
-#define ATTR_HIDDEN     0x02 ///< Hidden
-#define ATTR_READONLY   0x01 ///< Read only
 
 #define FAT_VOLUME_LABEL_MAX 33 ///< Maximum length of a volume label string.
 
