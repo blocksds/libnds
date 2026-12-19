@@ -165,6 +165,7 @@ int pthread_mutex_trylock(pthread_mutex_t *mutex)
             if (comutex_try_acquire(&(internal->lock)))
             {
                 internal->owner = current_thread;
+                internal->recursion = 1;
                 ret = 0;
             }
             else
