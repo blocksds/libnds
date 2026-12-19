@@ -266,6 +266,17 @@ int pthread_rwlock_timedrdlock(pthread_rwlock_t *restrict rwlock,
                                const struct timespec *restrict abstime);
 int pthread_rwlock_unlock(pthread_rwlock_t *rwlock);
 
+// =============================================================================
+
+#define PTHREAD_KEYS_MAX 256
+
+typedef uintptr_t pthread_key_t;
+
+int pthread_key_create(pthread_key_t *key, void (*destructor)(void*));
+int pthread_key_delete(pthread_key_t key);
+int pthread_setspecific(pthread_key_t key, const void *pointer);
+void *pthread_getspecific(pthread_key_t key);
+
 #ifdef __cplusplus
 }
 #endif

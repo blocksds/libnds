@@ -83,4 +83,30 @@ typedef struct
 libnds_pthread_rwlock_t;
 static_assert(sizeof(pthread_rwlock_t) >= sizeof(libnds_pthread_rwlock_t));
 
+// -----------------------------------------------------------------------------
+
+typedef struct
+{
+    cothread_t thread_id;
+    void *data;
+}
+libnds_pthread_key_entry_t;
+
+typedef struct
+{
+    void (*destructor)(void*);
+    libnds_pthread_key_entry_t *entries;
+    uint16_t allocated_entries;
+    uint16_t used_entries;
+    comutex_t lock;
+}
+libnds_pthread_key_internal_t;
+
+typedef struct
+{
+    libnds_pthread_key_internal_t *info;
+}
+libnds_pthread_key_t;
+static_assert(sizeof(pthread_key_t) >= sizeof(libnds_pthread_key_t));
+
 #endif // LIBNDS_PTHREAD_TYPES_H__
