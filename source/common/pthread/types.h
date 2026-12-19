@@ -15,6 +15,7 @@ typedef struct
 {
     size_t stack_size;  // Thread stack size
     bool detached;      // true if the thread is detached
+    int8_t priority;    // Initial priority
 }
 libnds_pthread_attr_t;
 static_assert(sizeof(pthread_attr_t) >= sizeof(libnds_pthread_attr_t));

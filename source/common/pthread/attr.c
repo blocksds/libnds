@@ -22,6 +22,7 @@ int pthread_attr_init(pthread_attr_t *attr)
     // Use a default size bigger than cothread_create()
     internal->stack_size = 4 * 1024;
     internal->detached = false;
+    internal->priority = 0;
 
     return 0;
 }
@@ -217,46 +218,104 @@ int pthread_attr_getstack(const pthread_attr_t *restrict attr,
 
 int pthread_attr_setinheritsched(pthread_attr_t *attr, int inheritsched)
 {
-    (void)attr;
-    (void)inheritsched;
-    libndsCrash(__func__);
+    if (attr == NULL)
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    if (inheritsched == PTHREAD_INHERIT_SCHED)
+    {
+        return 0;
+    }
+    else if (inheritsched == PTHREAD_EXPLICIT_SCHED)
+    {
+        errno = ENOTSUP;
+        return -1;
+    }
+    else
+    {
+        errno = EINVAL;
+        return -1;
+    }
 }
 
 int pthread_attr_getinheritsched(const pthread_attr_t *restrict attr,
                                  int *restrict inheritsched)
 {
-    (void)attr;
-    (void)inheritsched;
-    libndsCrash(__func__);
+    if (attr == NULL)
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    if (inheritsched)
+        *inheritsched = PTHREAD_INHERIT_SCHED;
+
+    return 0;
 }
 
 int pthread_attr_setschedparam(pthread_attr_t *restrict attr,
                                const struct sched_param *restrict param)
 {
-    (void)attr;
-    (void)param;
-    libndsCrash(__func__);
+    if ((attr == NULL) || (param == NULL))
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    libnds_pthread_attr_t *internal = (libnds_pthread_attr_t *)attr;
+
+    internal->priority = param->sched_priority;
+
+    return 0;
 }
 
 int pthread_attr_getschedparam(const pthread_attr_t *restrict attr,
                                struct sched_param *restrict param)
 {
-    (void)attr;
-    (void)param;
-    libndsCrash(__func__);
+    if (attr == NULL)
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    libnds_pthread_attr_t *internal = (libnds_pthread_attr_t *)attr;
+
+    if (param)
+        param->sched_priority = internal->priority;
+
+    return 0;
 }
 
 int pthread_attr_setschedpolicy(pthread_attr_t *attr, int policy)
 {
-    (void)attr;
-    (void)policy;
-    libndsCrash(__func__);
+    if (attr == NULL)
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    if (policy != SCHED_OTHER)
+    {
+        errno = ENOTSUP;
+        return -1;
+    }
+
+    return 0;
 }
 
 int pthread_attr_getschedpolicy(const pthread_attr_t *restrict attr,
                                 int *restrict policy)
 {
-    (void)attr;
-    (void)policy;
-    libndsCrash(__func__);
+    if (attr == NULL)
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    if (policy)
+        *policy = SCHED_OTHER;
+
+    return 0;
 }

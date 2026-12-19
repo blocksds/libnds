@@ -4,6 +4,7 @@
 
 #include <errno.h>
 #include <pthread.h>
+#include <sched.h>
 
 #include <nds/cothread.h>
 #include <nds/exceptions.h>
@@ -15,6 +16,7 @@ int pthread_create(pthread_t *restrict thread, const pthread_attr_t *restrict at
 {
     size_t stack_size = 4 * 1024;
     uint32_t flags = 0;
+    int8_t priority = 0;
 
     if (attr)
     {
@@ -23,12 +25,14 @@ int pthread_create(pthread_t *restrict thread, const pthread_attr_t *restrict at
         stack_size = internal_attr->stack_size;
         if (internal_attr->detached)
             flags |= COTHREAD_DETACHED;
+
+        priority = internal_attr->priority;
     }
 
     cothread_t id;
 
-    id = cothread_create((int (*)(void *))(uintptr_t)start_routine, arg,
-                         stack_size, flags);
+    id = cothread_create_priority((int (*)(void *))(uintptr_t)start_routine, arg,
+                                  stack_size, priority, flags);
     if (id == -1)
     {
         errno = EAGAIN;
@@ -143,26 +147,53 @@ int pthread_getcpuclockid(pthread_t thread, clockid_t *clockid)
 int pthread_getschedparam(pthread_t thread, int *restrict policy,
                           struct sched_param *restrict param)
 {
-    (void)thread;
-    (void)policy;
-    (void)param;
-    libndsCrash(__func__);
+    if (policy)
+        *policy = SCHED_OTHER;
+
+    if (param)
+    {
+        int prio = cothread_get_priority((cothread_t)thread);
+        param->sched_priority = prio;
+    }
+
+    return 0;
 }
 
 int pthread_setschedparam(pthread_t thread, int policy,
                           const struct sched_param *param)
 {
-    (void)thread;
-    (void)policy;
-    (void)param;
-    libndsCrash(__func__);
+    if (policy != SCHED_OTHER)
+    {
+        errno = ENOTSUP;
+        return -1;
+    }
+
+    if (param)
+    {
+        int prio = param->sched_priority;
+        if ((prio > 127) || (prio < 0))
+        {
+            errno = EINVAL;
+            return -1;
+        }
+
+        cothread_set_priority((cothread_t)thread, prio);
+    }
+
+    return 0;
 }
 
 int pthread_setschedprio(pthread_t thread, int prio)
 {
-    (void)thread;
-    (void)prio;
-    libndsCrash(__func__);
+    if ((prio > 127) || (prio < 0))
+    {
+        errno = EINVAL;
+        return -1;
+    }
+
+    cothread_set_priority((cothread_t)thread, prio);
+
+    return 0;
 }
 
 void pthread_cleanup_push(typeof(void (void *)) *routine, void *arg)
