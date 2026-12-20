@@ -200,9 +200,19 @@ int pthread_rwlock_tryrdlock(pthread_rwlock_t *rwlock)
     }
     else if (internal->thread_writing == 0)
     {
-        // TODO: Check limit
-        internal->threads_reading_count++;
-        ret = 0;
+        // Check limit
+        static_assert(sizeof(internal->threads_reading_count) == 2);
+
+        if (internal->threads_reading_count == UINT16_MAX)
+        {
+            errno = EAGAIN;
+            ret = -1;
+        }
+        else
+        {
+            internal->threads_reading_count++;
+            ret = 0;
+        }
     }
     else
     {

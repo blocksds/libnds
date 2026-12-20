@@ -154,9 +154,18 @@ int pthread_mutex_trylock(pthread_mutex_t *mutex)
     {
         if (internal->owner == current_thread)
         {
-            // TODO: Check limit
-            internal->recursion++;
-            ret = 0;
+            // Check limit
+            static_assert(sizeof(internal->recursion) == 2);
+
+            if (internal->recursion == UINT16_MAX)
+            {
+                errno = EAGAIN;
+            }
+            else
+            {
+                internal->recursion++;
+                ret = 0;
+            }
         }
         else if (internal->owner == 0)
         {
