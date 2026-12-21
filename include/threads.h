@@ -13,6 +13,7 @@ extern "C" {
 #endif
 
 #include <stdint.h>
+#include <time.h>
 
 typedef uint32_t thrd_t;
 
@@ -33,6 +34,8 @@ thrd_t thrd_current(void);
 int thrd_detach(thrd_t thr);
 int thrd_equal(thrd_t thr0, thrd_t thr1);
 void thrd_yield(void);
+int thrd_sleep(const struct timespec *duration, struct timespec *remaining);
+__attribute__((noreturn)) void thrd_exit(int res);
 
 typedef uint8_t mtx_t;
 

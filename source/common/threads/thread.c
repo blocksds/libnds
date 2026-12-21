@@ -5,6 +5,7 @@
 
 #include <errno.h>
 #include <threads.h>
+#include <time.h>
 
 #include <nds/cothread.h>
 
@@ -62,4 +63,19 @@ int thrd_equal(thrd_t thr0, thrd_t thr1)
 void thrd_yield(void)
 {
     cothread_yield();
+}
+
+int thrd_sleep(const struct timespec *duration, struct timespec *remaining)
+{
+    // Signals aren't supported at the moment so we can't be interrupted (and we
+    // never need to write the remaining time to wait).
+    nanosleep(duration, remaining);
+
+    return 0;
+}
+
+__attribute__((noreturn))
+void thrd_exit(int res)
+{
+    cothread_exit(res);
 }
