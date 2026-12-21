@@ -45,6 +45,7 @@ enum
 };
 
 int mtx_init(mtx_t *mtx, int type);
+void mtx_destroy(mtx_t *mtx);
 int mtx_lock(mtx_t *mtx);
 int mtx_trylock(mtx_t *mtx);
 int mtx_unlock(mtx_t *mtx);

@@ -19,6 +19,11 @@ int mtx_init(mtx_t *mtx, int type)
     return comutex_init(mtx) ? thrd_success : thrd_error;
 }
 
+void mtx_destroy(mtx_t *mtx)
+{
+    (void)mtx;
+}
+
 int mtx_lock(mtx_t *mtx)
 {
     if (mtx == NULL)
