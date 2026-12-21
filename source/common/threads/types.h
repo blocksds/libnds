@@ -29,4 +29,11 @@ typedef struct
 libnds_once_flag;
 static_assert(sizeof(once_flag) >= sizeof(libnds_once_flag));
 
+typedef struct
+{
+    uint16_t waiting_threads;
+}
+libnds_cnd_t;
+static_assert(sizeof(cnd_t) >= sizeof(libnds_cnd_t));
+
 #endif // LIBNDS_THREADS_TYPES_H__

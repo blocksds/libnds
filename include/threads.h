@@ -64,6 +64,16 @@ typedef uint8_t once_flag;
 
 void call_once(once_flag *flag, void (*init_routine)(void));
 
+typedef uint16_t cnd_t;
+
+int cnd_init(cnd_t *cond);
+void cnd_destroy(cnd_t *cond);
+int cnd_signal(cnd_t *cond);
+int cnd_broadcast(cnd_t *cond);
+int cnd_timedwait(cnd_t * restrict cond, mtx_t * restrict mtx,
+                  const struct timespec * restrict ts);
+int cnd_wait(cnd_t *cond, mtx_t *mtx);
+
 #ifdef __cplusplus
 }
 #endif

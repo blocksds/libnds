@@ -3,7 +3,6 @@
 // Copyright (C) 2024 Adrian "asie" Siekierka
 // Copyright (C) 2026 Antonio Niño Díaz
 
-#include <errno.h>
 #include <threads.h>
 
 #include <nds/cothread.h>
