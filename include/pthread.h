@@ -16,6 +16,11 @@ extern "C" {
 #include <stdint.h>
 #include <time.h>
 
+#ifdef __cplusplus
+// Using restrict causes build errors in C++, even with the C++ guards.
+#define restrict
+#endif
+
 // https://man7.org/linux/man-pages/man7/sched.7.html
 // https://www.man7.org/linux/man-pages/man0/pthread.h.0p.html
 
