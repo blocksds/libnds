@@ -22,4 +22,11 @@ typedef struct
 libnds_mtx_t;
 static_assert(sizeof(mtx_t) >= sizeof(libnds_mtx_t));
 
+typedef struct
+{
+    uint8_t done;
+}
+libnds_once_flag;
+static_assert(sizeof(once_flag) >= sizeof(libnds_once_flag));
+
 #endif // LIBNDS_THREADS_TYPES_H__

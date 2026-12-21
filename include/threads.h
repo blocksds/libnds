@@ -58,6 +58,12 @@ int mtx_trylock(mtx_t *mtx);
 int mtx_timedlock(mtx_t *restrict mtx, const struct timespec *restrict ts);
 int mtx_unlock(mtx_t *mtx);
 
+#define ONCE_FLAG_INIT { 0 }
+
+typedef uint8_t once_flag;
+
+void call_once(once_flag *flag, void (*init_routine)(void));
+
 #ifdef __cplusplus
 }
 #endif
