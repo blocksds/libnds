@@ -30,6 +30,9 @@ int thrd_create(thrd_t *thr, thrd_start_t func, void *arg)
 
 int thrd_join(thrd_t thr, int *res)
 {
+    if (thr == 0)
+        return thrd_error;
+
     if (cothread_is_detached((cothread_t)thr))
         return thrd_error;
 
@@ -49,6 +52,9 @@ thrd_t thrd_current(void)
 
 int thrd_detach(thrd_t thr)
 {
+    if (thr == 0)
+        return thrd_error;
+
     if (cothread_detach((cothread_t)thr) == 0)
         return thrd_success;
     else
@@ -67,6 +73,9 @@ void thrd_yield(void)
 
 int thrd_sleep(const struct timespec *duration, struct timespec *remaining)
 {
+    if (duration == NULL)
+        return thrd_error;
+
     // Signals aren't supported at the moment so we can't be interrupted (and we
     // never need to write the remaining time to wait).
     nanosleep(duration, remaining);
