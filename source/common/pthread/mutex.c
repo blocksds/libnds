@@ -249,7 +249,7 @@ int pthread_mutex_timedlock(pthread_mutex_t *restrict mutex,
 
         system_counter_task_t task;
         systemCounterTaskNewSendSignal(&task, signal_id,
-                                        systemCounterUsecsToTicks(timeout_us));
+                                       systemCounterUsecsToTicks(timeout_us));
 
         while (1)
         {

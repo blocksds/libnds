@@ -12,6 +12,14 @@
 
 static_assert(sizeof(cothread_t) == sizeof(thrd_t));
 
-static_assert(sizeof(comutex_t) <= sizeof(mtx_t));
+typedef struct
+{
+    cothread_t owner;
+    comutex_t lock;
+    uint8_t type;
+    uint16_t recursion;
+}
+libnds_mtx_t;
+static_assert(sizeof(mtx_t) >= sizeof(libnds_mtx_t));
 
 #endif // LIBNDS_THREADS_TYPES_H__

@@ -15,6 +15,11 @@ extern "C" {
 #include <stdint.h>
 #include <time.h>
 
+#ifdef __cplusplus
+// Using restrict causes build errors in C++, even with the C++ guards.
+#define restrict
+#endif
+
 typedef uint32_t thrd_t;
 
 enum
@@ -37,17 +42,20 @@ void thrd_yield(void);
 int thrd_sleep(const struct timespec *duration, struct timespec *remaining);
 __attribute__((noreturn)) void thrd_exit(int res);
 
-typedef uint8_t mtx_t;
+typedef uint64_t mtx_t;
 
 enum
 {
-    mtx_plain = 0
+    mtx_plain = 0,
+    mtx_recursive = 1,
+    mtx_timed = 2
 };
 
 int mtx_init(mtx_t *mtx, int type);
 void mtx_destroy(mtx_t *mtx);
 int mtx_lock(mtx_t *mtx);
 int mtx_trylock(mtx_t *mtx);
+int mtx_timedlock(mtx_t *restrict mtx, const struct timespec *restrict ts);
 int mtx_unlock(mtx_t *mtx);
 
 #ifdef __cplusplus
