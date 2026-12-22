@@ -74,6 +74,16 @@ int cnd_timedwait(cnd_t * restrict cond, mtx_t * restrict mtx,
                   const struct timespec * restrict ts);
 int cnd_wait(cnd_t *cond, mtx_t *mtx);
 
+typedef uintptr_t tss_t;
+typedef void (*tss_dtor_t)(void*);
+
+#define TSS_DTOR_ITERATIONS 1
+
+int tss_create(tss_t *key, tss_dtor_t dtor);
+void tss_delete(tss_t key);
+void *tss_get(tss_t key);
+int tss_set(tss_t key, void *val);
+
 #ifdef __cplusplus
 }
 #endif

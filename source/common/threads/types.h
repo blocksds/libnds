@@ -36,4 +36,30 @@ typedef struct
 libnds_cnd_t;
 static_assert(sizeof(cnd_t) >= sizeof(libnds_cnd_t));
 
+// -----------------------------------------------------------------------------
+
+typedef struct
+{
+    cothread_t thread_id;
+    void *data;
+}
+libnds_tss_entry_t;
+
+typedef struct
+{
+    tss_dtor_t destructor;
+    libnds_tss_entry_t *entries;
+    uint16_t allocated_entries;
+    uint16_t used_entries;
+    comutex_t lock;
+}
+libnds_tss_internal_t;
+
+typedef struct
+{
+    libnds_tss_internal_t *info;
+}
+libnds_tss_t;
+static_assert(sizeof(tss_t) >= sizeof(libnds_tss_t));
+
 #endif // LIBNDS_THREADS_TYPES_H__
