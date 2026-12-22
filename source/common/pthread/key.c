@@ -107,7 +107,7 @@ int pthread_setspecific(pthread_key_t key, const void *pointer)
     }
 
     // Check if there are free entries and use the first free entry
-    if (internal->info->allocated_entries < internal->info->used_entries)
+    if (internal->info->allocated_entries > internal->info->used_entries)
     {
         size_t i = internal->info->used_entries;
 
