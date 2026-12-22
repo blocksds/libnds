@@ -70,7 +70,7 @@ static inline int RELEASE_LOCK(comutex_t *lk)
 static comutex_t malloc_global_mutex;
 #define INITIAL_LOCK(lk) comutex_init((lk))
 #define DESTROY_LOCK(lk) (0)
-#define TRY_LOCK(lk) (comutex_try_acquire((lk)) ? 0 : 1)
+//#define TRY_LOCK(lk) (comutex_try_acquire((lk)) ? 1 : 0)
 
 // malloc implementations and aliases
 
