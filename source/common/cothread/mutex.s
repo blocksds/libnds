@@ -55,14 +55,14 @@ BEGIN_ASM_FUNC comutex_acquire
 
     // r0 = comutex_t *mutex
 
-    push    {r4, lr}
+    push    {r4-r5, lr}
 
     // Preserve the mutex pointer in a callee-saved register
     mov     r4, r0
 
-    // Disable interrupts
-    mrs     r0, cpsr
-    orr     r0, r0, #CPSR_FLAG_IRQ_DIS
+    // Disable interrupts and preserve the old CPSR
+    mrs     r5, cpsr
+    orr     r0, r5, #CPSR_FLAG_IRQ_DIS
     msr     cpsr, r0
 
 loop:
@@ -87,17 +87,15 @@ loop:
     bx      r1
 yield_ret:
 #endif
-    // IRQs are enabled after the thread resumes
+    // IRQs are still disabled after the thread resumes
 
     b       loop
 
 done:
-    // Enable interrupts
-    mrs     r0, cpsr
-    bic     r0, r0, #CPSR_FLAG_IRQ_DIS
-    msr     cpsr, r0
+    // Restore the previous interrupt state
+    msr     cpsr, r5
 
-    pop     {r4, lr}
+    pop     {r4-r5, lr}
 
     bx      lr
 

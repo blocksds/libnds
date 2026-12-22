@@ -105,14 +105,14 @@ BEGIN_ASM_FUNC cosema_wait
 
     // r0 = cosema_t *sema
 
-    push    {r4, lr}
+    push    {r4-r5, lr}
 
     // Preserve the semaphore pointer in a callee-saved register
     mov     r4, r0
 
     // Disable interrupts
-    mrs     r3, cpsr
-    orr     r3, r3, #CPSR_FLAG_IRQ_DIS
+    mrs     r5, cpsr
+    orr     r3, r5, #CPSR_FLAG_IRQ_DIS
     msr     cpsr, r3
 
 loop:
@@ -136,7 +136,7 @@ loop:
     bx      r1
 yield_ret:
 #endif
-    // IRQs are enabled after the thread resumes
+    // IRQs are still disabled after the thread resumes
 
     b       loop
 
@@ -148,11 +148,9 @@ success:
     sub     r1, r1, #1
     str     r1, [r4]
 
-    // Enable interrupts
-    mrs     r3, cpsr
-    bic     r3, r3, #CPSR_FLAG_IRQ_DIS
-    msr     cpsr, r3
+    // Restore the previous interrupt state
+    msr     cpsr, r5
 
-    pop     {r4, lr}
+    pop     {r4-r5, lr}
 
     bx      lr
