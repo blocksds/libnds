@@ -105,8 +105,6 @@ int tss_set(tss_t key, void *pointer)
         {
             internal->info->entries[i].data = pointer;
 
-            internal->info->used_entries++;
-
             ret = thrd_success;
             goto exit;
         }
