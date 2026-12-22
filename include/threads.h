@@ -31,7 +31,7 @@ enum
     thrd_nomem = -4
 };
 
-typedef void (*thrd_start_t)(void*);
+typedef int (*thrd_start_t)(void*);
 
 int thrd_create(thrd_t *thr, thrd_start_t func, void *arg);
 int thrd_join(thrd_t thr, int *res);
