@@ -8,6 +8,7 @@
 #include <time.h>
 
 #include <nds/cothread.h>
+#include <nds/exceptions.h>
 
 #include "common/threads/types.h"
 
@@ -42,7 +43,7 @@ int thrd_join(thrd_t thr, int *res)
     if (res != NULL)
         *res = cothread_get_exit_code((cothread_t)thr);
 
-    if (cothread_delete((cothread_t)thr)) != 0)
+    if (cothread_delete((cothread_t)thr) != 0)
         libndsCrash(__func__);
 
     return thrd_success;
