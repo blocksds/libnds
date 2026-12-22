@@ -483,7 +483,7 @@ cothread_t cothread_create_priority_manual(int (*entrypoint)(void *), void *arg,
         errno = ENOMEM;
         return -1;
     }
-    ctx->flags |= COTHREAD_ALLOCATED_CONTEXT;
+    flags |= COTHREAD_ALLOCATED_CONTEXT;
 
     // Create a new thread-local storage
 
