@@ -88,10 +88,11 @@ int pthread_join(pthread_t thread, void **retval)
     while (!cothread_has_joined(thread))
         cothread_yield();
 
-    int ret = cothread_get_exit_code(thread);
-
     if (retval)
+    {
+        int ret = cothread_get_exit_code(thread);
         *retval = (void *)ret;
+    }
 
     if (cothread_delete(thread) != 0)
         libndsCrash(__func__);
