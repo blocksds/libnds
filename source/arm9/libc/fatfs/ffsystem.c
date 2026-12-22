@@ -70,8 +70,8 @@ int ff_mutex_take (	/* Returns 1:Succeeded or 0:Timeout */
 	int vol			/* Mutex ID: Volume mutex (0 to FF_VOLUMES - 1) or system mutex (FF_VOLUMES) */
 )
 {
-	// Timeout of 1 millisecond
-	bool success = comutex_acquire_timeout(&Mutex[vol], 1000);
+	// Timeout of 1 second
+	bool success = comutex_acquire_timeout(&Mutex[vol], FF_FS_TIMEOUT * 1000);
 	return success ? 1 : 0;
 }
 
