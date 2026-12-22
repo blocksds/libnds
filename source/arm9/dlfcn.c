@@ -462,7 +462,7 @@ void *dlopen_FILE(FILE *f, int mode)
                     if ((sym_addr & 1) == 1)
                     {
                         if (veneer_ptr + 8 > veneer_end)
-	                    {
+                        {
                             dl_err_str = "R_ARM_JUMP24 no space for veneer";
                             goto cleanup;
                         }
@@ -483,7 +483,7 @@ void *dlopen_FILE(FILE *f, int mode)
 
                     jump_value -= 6;
 
-                    if ((jump_value > 0x7FFFFF) | (jump_value <= -0x7FFFFF))
+                    if (((jump_value >> 2) > 0x7FFFFF) || ((jump_value >> 2) < -0x800000))
                     {
                         dl_err_str = "R_ARM_JUMP24 outside of range";
                         goto cleanup;
@@ -541,7 +541,7 @@ void *dlopen_FILE(FILE *f, int mode)
                     else
                         jump_value -= 8;
 
-                    if ((jump_value > 0x7FFFFF) | (jump_value <= -0x7FFFFF))
+                    if (((jump_value >> 2) > 0x7FFFFF) || ((jump_value >> 2) < -0x800000))
                     {
                         dl_err_str = "R_ARM_CALL outside of range";
                         goto cleanup;
