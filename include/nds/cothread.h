@@ -29,6 +29,8 @@ typedef int cothread_t;
 typedef volatile uint8_t comutex_t;
 /// Semaphore (counting, not binary)
 typedef volatile uint32_t cosema_t;
+/// Message queue (FIFO)
+typedef volatile uintptr_t comq_t;
 /// Thread entrypoint
 typedef int (*cothread_entrypoint_t)(void *);
 
@@ -521,6 +523,129 @@ void cosema_wait(cosema_t *sema);
 ///     If the semaphore has been signalled it returns true. If not, false
 ///     (timeout).
 bool cosema_wait_timeout(cosema_t *sema, uint32_t timeout_us);
+
+/// Operation completed without errors.
+#define COTHREAD_OK              0
+/// Invalid value provided as input.
+#define COTHREAD_INVALID_VALUE  -1
+/// Not enough memory to complete the operation.
+#define COTHREAD_NO_MEMORY      -2
+/// Operation timed out.
+#define COTHREAD_TIMEOUT        -3
+/// The object is full and it doesn't accept more data.
+#define COTHREAD_FULL           -4
+/// The object is empty and it doesn't have any available data to be read.
+#define COTHREAD_EMPTY          -5
+/// The object isn't empty but it should be empty to complete the operation.
+#define COTHREAD_NOT_EMPTY      -6
+
+/// Initializes a FIFO message queue that can hold uintptr_t values.
+///
+/// It doesn't support doing any cleanup when messages are fetched, all memory
+/// management related to the messages is the responsibility of the user.
+///
+/// @param mq
+///     Message queue handler.
+/// @param size
+///     Max number of messages to hold in the queue.
+///
+/// @return
+///     COTHREAD_OK if it was created successfully. COTHREAD_NO_MEMORY if there
+///     isn't enough memory to allocate the queue. COTHREAD_INVALID_VALUE if the
+///     arguments are invalid.
+int comq_init(comq_t *mq, size_t size);
+
+/// Tries to post a message in the message queue and returns if it can't do it.
+///
+/// @param mq
+///     Message queue handler.
+/// @param msg
+///     Value to be posted.
+///
+/// @return
+///     COTHREAD_OK if the message was posted correctly. COTHREAD_FULL if the
+///     queue is full and it can't accept the message. COTHREAD_INVALID_VALUE
+///     if the arguments are invalid.
+int comq_try_post(comq_t *mq, uintptr_t msg);
+
+/// Blocks the thread until it posts a message to a message queue.
+///
+/// @param mq
+///     Message queue handler.
+/// @param msg
+///     Value to be posted.
+///
+/// @return
+///     COTHREAD_OK if the message was posted correctly. COTHREAD_INVALID_VALUE
+///     if the arguments are invalid.
+int comq_post(comq_t *mq, uintptr_t msg);
+
+/// Waits for some time trying to post a message to a message queue.
+///
+/// @param mq
+///     Message queue handler.
+/// @param msg
+///     Value to be posted.
+/// @param timeout_us
+///     Maximum amount of time (in microseconds) to wait.
+///
+/// @return
+///     COTHREAD_OK if the message was posted correctly. COTHREAD_TIMEOUT if it
+///     wasn't possible to post the message in the specified time.
+///     COTHREAD_INVALID_VALUE if the arguments are invalid.
+int comq_post_timeout(comq_t *mq, uintptr_t msg, uint32_t timeout_us);
+
+/// Tries to fetch a message from the message queue and returns if it can't do it.
+///
+/// @param mq
+///     Message queue handler.
+/// @param msg
+///     Pointer to store the received value. If NULL, the value is removed from
+///     the queue instead of returning it to the caller.
+///
+/// @return
+///     COTHREAD_OK if a message was fetched correctly. COTHREAD_EMPTY if the
+///     queue is empty and there is nothing to read. COTHREAD_INVALID_VALUE
+///     if the arguments are invalid.
+int comq_try_fetch(comq_t *mq, uintptr_t *msg);
+
+/// Blocks the thread until it fetches a message from the message queue.
+///
+/// @param mq
+///     Message queue handler.
+/// @param msg
+///     Pointer to store the received value. If NULL, the value is removed from
+///     the queue instead of returning it to the caller.
+///
+/// @return
+///     COTHREAD_OK if a message was fetched correctly. COTHREAD_INVALID_VALUE
+///     if the arguments are invalid.
+int comq_fetch(comq_t *mq, uintptr_t *msg);
+
+/// Waits for some time trying to fetch a message from the message queue.
+///
+/// @param mq
+///     Message queue handler.
+/// @param msg
+///     Pointer to store the received value. If NULL, the value is removed from
+///     the queue instead of returning it to the caller.
+///
+/// @return
+///     COTHREAD_OK if a message was fetched correctly. COTHREAD_TIMEOUT if it
+///     wasn't possible to post the message in the specified time.
+///     COTHREAD_INVALID_VALUE if the arguments are invalid.
+int comq_fetch_timeout(comq_t *mq, uintptr_t *msg, uint32_t timeout_us);
+
+/// Deinitializes a FIFO message queue.
+///
+/// @param mq
+///     Message queue handler.
+///
+/// @return
+///     COTHREAD_OK if it was deleted successfully. COTHREAD_NOT_EMPTY if there
+///     are messages left to be read. COTHREAD_INVALID_VALUE if the argument is
+///     invalid.
+int comq_free(comq_t *mq);
 
 // Private thread information. It is private to the library, but exposed here
 // to make it possible to write tests for cothread.
