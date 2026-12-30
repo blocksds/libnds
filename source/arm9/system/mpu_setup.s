@@ -167,5 +167,5 @@ BEGIN_ASM_FUNC libndsStacksSetup
     mov     r0, #0x1F       // Switch to System Mode
     msr     cpsr, r0
     ldr     sp, =__sp_usr   // Set user stack
-mov r11, r11
+
     bx      lr
