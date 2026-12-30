@@ -705,7 +705,7 @@ typedef struct {
 } rtcTime;
 
 // argv struct magic number
-#define ARGV_MAGIC 0x5f617267
+#define ARGV_MAGIC 0x5f617267 // '_arg'
 
 // Structure used to set up argc/argv on the DS
 struct __argv {
