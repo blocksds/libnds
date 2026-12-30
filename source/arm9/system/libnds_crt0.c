@@ -129,10 +129,11 @@ static inline bool detect_dsi_debugger(void)
     return false;
 }
 
-void build_argv(struct __argv *argstruct);
-
-static void checkARGV(char *heap_start)
+__attribute__((noinline)) // Don't let it be inlined so that it stays as Thumb
+static void processArgv(char *heap_start)
 {
+    // Struct documented here: https://devkitpro.org/wiki/Homebrew_Menu
+
     __system_argv->argc = 0;
     __system_argv->argv = NULL;
 
@@ -155,7 +156,57 @@ static void checkARGV(char *heap_start)
 
     // Split the string into multiple strings as expected by main()
 
-    build_argv(__system_argv);
+    // When this point is reached:
+    //
+    //   argvMagic:   ARGV_MAGIC
+    //   commandLine: A copy of the command line string, copied to the heap base.
+    //   length:      Length of the command line.
+    //   argc:        0
+    //   argv:        NULL
+    //   endARGV:     NULL
+    //
+    // It should fill the last three values. The `argv` pointer array must be placed
+    // right after the command line string in the heap. The first free address
+    // after `argv` must be placed in `endARGV`. The new start of the heap will be
+    // located at that address.
+
+    char *p = __system_argv->commandLine;
+    size_t len = __system_argv->length;
+
+    // Make sure that the last argument has a NULL terminator.
+    if (p[len - 1] != '\0')
+        p[len] = '\0';
+    else
+        len--;
+
+    char *end = p + len;
+
+    // Get the first available address in the heap aligned to the size of a
+    // pointer. `argv` will be placed there.
+    size_t free_heap_base = (uintptr_t)p + len;
+    size_t alignment = sizeof(char **);
+    free_heap_base = (free_heap_base + alignment) & ~(alignment - 1);
+    char **argv = (char **)free_heap_base;
+
+    int argc = 0;
+
+    while (p < end)
+    {
+        // This is either the start of a string or a NULL terminator. If there
+        // are no arguments, allocate a NULL pointer anyway just in case.
+        argv[argc++] = p;
+
+        // Search end of the string
+        while (*p != '\0')
+            p++;
+
+        // Move to start of next string
+        p++;
+    }
+
+    __system_argv->argv = argv;
+    __system_argv->argc = argc;
+    __system_argv->endARGV = &argv[argc]; // Address after the end of argv
 }
 
 void __libnds_mpu_setup(bool is_dsi_mode, bool is_debugger);
@@ -264,9 +315,6 @@ void __libnds_crt0(void)
     else
         heap_start = __end__;
 
-    // Check and process argv
-    checkARGV(heap_start);
-
     // Clear BSS section
     extern char __bss_start__[];
     extern char __bss_size__[];
@@ -293,13 +341,20 @@ void __libnds_crt0(void)
         memset(__twl_bss_start__, 0, (size_t)__twl_bss_size__);
     }
 
-    // Flush caches
+    // Check and process argv
+    // ----------------------
 
-    // The instructions above, write data to ram areas that are backed up by a cache
-    // flush all the written data to RAM.
-    // This is needed especially for the arm9i binary on a DSi, since it could contain
-    // data sections that could be not available right at the start of the program since
-    // they're still in cache
+    processArgv(heap_start);
+
+    // Flush caches
+    // ------------
+
+    // The instructions above, write data to RAM areas that are backed up by a
+    // cache flush all the written data to RAM.
+    //
+    // This is needed especially for the arm9i binary on a DSi, since it could
+    // contain data sections that could be not available right at the start of
+    // the program since they're still in cache
     CP15_CleanAndFlushDCache();
     CP15_FlushICache();
 
@@ -311,7 +366,7 @@ void __libnds_crt0(void)
 
     // argv is passed to homebrew programs in an address at the end of main RAM
     // (__system_argv). This is parsed, turned into an array of strings, and
-    // copied to the start of the heap by build_argv() in libnds.
+    // copied to the start of the heap by processArgv().
     //
     // The heap must start after this. If a valid argv has been found, libnds
     // will have set __system_argv.endARGV to the end of the memory used by
