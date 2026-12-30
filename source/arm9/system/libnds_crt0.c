@@ -333,7 +333,7 @@ void __libnds_crt0(void)
 
         extern char __arm9i_start__[];
         extern char __arm9i_size__[];
-        memcpy(arm9i_lma, __arm9i_start__, (size_t)__arm9i_size__);
+        memcpy(__arm9i_start__, arm9i_lma, (size_t)__arm9i_size__);
 
         // Clear TWL BSS section
         extern char __twl_bss_start__[];
