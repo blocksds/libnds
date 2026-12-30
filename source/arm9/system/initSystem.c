@@ -41,7 +41,7 @@ void __attribute__((weak)) initSystem(void)
         TIMER_DATA(i) = 0;
     }
 
-    if (__debugger_unit)
+    if (isHwDebugger())
     {
         if (isDSiMode())
         {
