@@ -42,15 +42,15 @@ void CP15_SetControl(uint32_t data);
 
 uint32_t CP15_GetDataCachable(void);
 uint32_t CP15_GetInstructionCachable(void);
-void CP15_SetDataCachable(void);
-void CP15_SetInstructionCachable(void);
+void CP15_SetDataCachable(uint32_t value);
+void CP15_SetInstructionCachable(uint32_t value);
 uint32_t CP15_GetDataBufferable(void);
-void CP15_SetDataBufferable(void);
+void CP15_SetDataBufferable(uint32_t value);
 
 uint32_t CP15_GetDataPermissions(void);
 uint32_t CP15_GetInstructionPermissions(void);
-void CP15_SetDataPermissions(void);
-void CP15_SetInstructionPermissions(void);
+void CP15_SetDataPermissions(uint32_t value);
+void CP15_SetInstructionPermissions(uint32_t value);
 
 uint32_t CP15_GetRegion(uint32_t region);
 uint32_t CP15_GetRegion0(void);
