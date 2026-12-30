@@ -16,17 +16,6 @@
 
     .arm
 
-
-// This macro sets the zero flag to 1 when running on a DSi; otherwise 0.
-// It uses the already set up __dsimode global variable
-.macro IS_DSI reg
-    ldr     \reg, =__dsimode
-    ldrb    \reg, [\reg]
-
-    cmp     \reg, #0x1
-.endm
-
-
 // Disables the MPU being careful to disable the instruction and data caches
 // correctly.
 BEGIN_ASM_FUNC CP15_MPUDisable
@@ -92,58 +81,6 @@ BEGIN_ASM_FUNC __libnds_mpu_jump_past_dtcm
     msr     cpsr, r1
     sub     sp, r2, #0x100  // Set user stack
 
-    bx      lr
-
-
-// Enables data cache for the DS slot-2 memory region
-BEGIN_ASM_FUNC peripheralSlot2EnableCache
-
-    // When running on a DSi there is no slot-2 memory region, just return
-    IS_DSI  r1
-    bxeq    lr
-
-    // Enable data cache for this region
-    mrc     CP15_REG2_DATA_CACHE_CONFIG(r1)
-    orr     r1, CP15_CONFIG_AREA_IS_CACHABLE(REGION_SLOT_2_DSI_IWRAM)
-    mcr     CP15_REG2_DATA_CACHE_CONFIG(r1)
-
-    // If write-through is requested there is nothing else to do
-    tst     r0, r0
-    bxeq    lr
-
-    // Write buffer enable if requested (write-back instead of write-through)
-    mrc     CP15_REG3_WRITE_BUFFER_CONTROL(r1)
-    orr     r1, CP15_CONFIG_AREA_IS_BUFFERABLE(REGION_SLOT_2_DSI_IWRAM)
-    mcr     CP15_REG3_WRITE_BUFFER_CONTROL(r1)
-
-    bx      lr
-
-// Disable data cache for the DS slot-2 memory region
-BEGIN_ASM_FUNC peripheralSlot2DisableCache
-
-    // When running on a DSi there is no slot-2 memory region, just return
-    IS_DSI  r1
-    bxeq    lr
-
-    // If write-back is enabled, flush all data cache before disabling it for
-    // this region
-    mrc     CP15_REG3_WRITE_BUFFER_CONTROL(r0)
-    tst     r0, CP15_CONFIG_AREA_IS_BUFFERABLE(REGION_SLOT_2_DSI_IWRAM)
-    beq     .write_through
-
-    // Disable write buffer
-    bic     r0, CP15_CONFIG_AREA_IS_BUFFERABLE(REGION_SLOT_2_DSI_IWRAM)
-    mcr     CP15_REG3_WRITE_BUFFER_CONTROL(r0)
-
-    push    {lr}
-    bl      CP15_CleanAndFlushDCache
-    pop     {lr}
-.write_through:
-
-    // Disable data cache
-    mrc     CP15_REG2_DATA_CACHE_CONFIG(r0)
-    bic     r0, CP15_CONFIG_AREA_IS_CACHABLE(REGION_SLOT_2_DSI_IWRAM)
-    mcr     CP15_REG2_DATA_CACHE_CONFIG(r0)
     bx      lr
 
 

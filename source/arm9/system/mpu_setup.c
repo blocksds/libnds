@@ -235,3 +235,54 @@ void __libnds_mpu_setup(bool is_dsi_mode, bool is_debugger)
             CP15_CONTROL_PROTECTION_UNIT_ENABLE;
     CP15_SetControl(control);
 }
+
+// Enables data cache for the DS Slot-2 memory region
+void peripheralSlot2EnableCache(bool write_back)
+{
+    // When running on a DSi there is no Slot-2 memory region
+    if (isDSiMode())
+        return;
+
+    uint32_t reg;
+
+    // Enable data cache for this region
+    reg = CP15_GetDataCachable();
+    reg |= CP15_CONFIG_AREA_IS_CACHABLE(REGION_SLOT_2_DSI_IWRAM);
+    CP15_SetDataCachable(reg);
+
+    // If write-through is requested there is nothing else to do
+    if (!write_back)
+        return;
+
+    // Write buffer enable if requested (write-back instead of write-through)
+    reg = CP15_GetDataBufferable();
+    reg |= CP15_CONFIG_AREA_IS_BUFFERABLE(REGION_SLOT_2_DSI_IWRAM);
+    CP15_SetDataBufferable(reg);
+}
+
+// Disable data cache for the DS Slot-2 memory region
+void peripheralSlot2DisableCache(void)
+{
+    // When running on a DSi there is no Slot-2 memory region
+    if (isDSiMode())
+        return;
+
+    uint32_t reg;
+
+    // If write-back is enabled, flush all data cache before disabling it for
+    // this region
+    reg = CP15_GetDataBufferable();
+    if (reg & CP15_CONFIG_AREA_IS_BUFFERABLE(REGION_SLOT_2_DSI_IWRAM))
+    {
+        // Disable write buffer
+        reg &= ~CP15_CONFIG_AREA_IS_BUFFERABLE(REGION_SLOT_2_DSI_IWRAM);
+        CP15_SetDataBufferable(reg);
+
+        CP15_CleanAndFlushDCache();
+    }
+
+    // Disable data cache
+    reg = CP15_GetDataCachable();
+    reg &= ~CP15_CONFIG_AREA_IS_CACHABLE(REGION_SLOT_2_DSI_IWRAM);
+    CP15_SetDataCachable(reg);
+}
