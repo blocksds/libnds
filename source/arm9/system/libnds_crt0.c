@@ -16,7 +16,9 @@
 #include <nds/memory.h>
 #include <nds/system.h>
 
+#include "arm9/system/initSystem.h"
 #include "arm9/system/mpu_internal.h"
+#include "arm9/system/mpu_setup.h"
 #include "common/cothread/threads.h"
 
 bool __dsimode;
@@ -209,9 +211,6 @@ static void processArgv(char *heap_start)
     __system_argv->endARGV = &argv[argc]; // Address after the end of argv
 }
 
-void __libnds_mpu_setup(bool is_dsi_mode, bool is_debugger);
-void libndsStacksSetup(void);
-
 ARM_CODE __attribute__((noreturn))
 void __libnds_crt0(void)
 {
@@ -394,7 +393,6 @@ void __libnds_crt0(void)
     // Initialize ARM9 hardware
     // ------------------------
 
-    void initSystem(void);
     initSystem();
 
     // Start the thread scheduler
