@@ -1158,12 +1158,6 @@ int cothread_main(void *arg)
     extern void __libc_init_array(void); // This is in picolibc
     extern int main(int argc, char **argv, char *envp[]); // This is in user code
 
-#ifdef ARM9
-    // Initialize hardware
-    extern void initSystem(void); // This is in libnds
-    initSystem();
-#endif
-
     // Initialize global constructors after threads are working
     __libc_init_array();
 

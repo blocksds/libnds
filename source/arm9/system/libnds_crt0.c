@@ -391,6 +391,12 @@ void __libnds_crt0(void)
     __debugger_unit = is_debugger;
     current_model_masks = (const masks_t *)masks;
 
+    // Initialize ARM9 hardware
+    // ------------------------
+
+    void initSystem(void);
+    initSystem();
+
     // Start the thread scheduler
     // --------------------------
 
