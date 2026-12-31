@@ -49,7 +49,7 @@ void __libnds_crt0(bool load_twl_sections)
             break;
     }
 
-    // The final handshake with the ARM9 is done inside cothread_main()
+    // The final handshake with the ARM9 is done at the end of __libnds_crt0()
 
     __debugger_unit = arm9_flags & BIT(0);
 
@@ -101,6 +101,25 @@ void __libnds_crt0(bool load_twl_sections)
         fake_heap_start = __end__;
         fake_heap_end = __iwram_top; // End of WRAM
     }
+
+    // Check device list
+    // -----------------
+
+    // Checks if the argv struct has been passed to the application. If not,
+    // it constructs one from the device list (if any). We need to do this
+    // before the ARM9 can process the argv struct.
+    void check_device_list(void);
+    check_device_list();
+
+    // Tell the ARM9 we're fully setup
+    // -------------------------------
+
+    // Send 0x7 to the ARM9 to tell it that we are ready to enter main().
+    REG_IPC_SYNC = 0x7 << 8;
+
+    // Wait until the ARM9 has read our message and it sends 0x7 to allow us
+    // to enter main().
+    while ((REG_IPC_SYNC & 0xF) != 0x7);
 
     // Start the thread sccheduler
     // ---------------------------

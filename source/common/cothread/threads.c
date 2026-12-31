@@ -19,7 +19,6 @@
 #include <nds/cothread.h>
 #include <nds/exceptions.h>
 #include <nds/interrupts.h>
-#include <nds/ipc.h>
 #include <nds/memory.h>
 #include <nds/ndstypes.h>
 #include <nds/system.h>
@@ -1163,26 +1162,10 @@ int cothread_main(void *arg)
     // Initialize hardware
     extern void initSystem(void); // This is in libnds
     initSystem();
-
-    // Initialize global constructors after threads are working
-    __libc_init_array();
-#else
-    // Initialize global constructors after threads are working
-    __libc_init_array();
-
-    // Checks if the argv struct has been passed to the application. If not,
-    // it constructs one from the device list (if any). We need to do this
-    // before the ARM9 can fully setup main().
-    extern void check_device_list(void); // This is in libnds
-    check_device_list();
-
-    // Send 0x7 to the ARM9 to tell it that we are ready to enter main().
-    REG_IPC_SYNC = 0x7 << 8;
-
-    // Wait until the ARM9 has read our message and it sends 0x7 to allow us
-    // to enter main().
-    while ((REG_IPC_SYNC & 0xF) != 0x7);
 #endif
+
+    // Initialize global constructors after threads are working
+    __libc_init_array();
 
     // Enable this by default. libnds uses it for basic FIFO services
     cothread_preemption_enabled = true;
