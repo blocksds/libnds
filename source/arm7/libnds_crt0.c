@@ -49,6 +49,8 @@ void __libnds_crt0(bool load_twl_sections)
             break;
     }
 
+    // The final handshake with the ARM9 is done inside cothread_main()
+
     __debugger_unit = arm9_flags & BIT(0);
 
     // If TWL sections aren't loaded, block DSi features
@@ -99,15 +101,6 @@ void __libnds_crt0(bool load_twl_sections)
         fake_heap_start = __end__;
         fake_heap_end = __iwram_top; // End of WRAM
     }
-
-    // Tell the ARM9 we're ready
-    // -------------------------
-
-    // Send 0x7 to the ARM9 allow it to continue its setup
-    REG_IPC_SYNC = 0x7 << 8;
-
-    // Wait until ARM9 sends 0x7 to know we're allowed to enter main()
-    while ((REG_IPC_SYNC & 0xF) != 0x7);
 
     // Start the thread sccheduler
     // ---------------------------
