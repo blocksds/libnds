@@ -391,8 +391,8 @@ void __libnds_crt0(void)
     __debugger_unit = is_debugger;
     current_model_masks = (const masks_t *)masks;
 
-    // Start the thread sccheduler
-    // ---------------------------
+    // Start the thread scheduler
+    // --------------------------
 
     // We need to do some additional initialization, but that needs to happen
     // after a valid thread context is setup. Check cothread_start() for more
