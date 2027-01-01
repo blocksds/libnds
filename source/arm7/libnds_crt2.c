@@ -2,7 +2,7 @@
 //
 // Copyright (C) 2009-2017 Dave Murphy (WinterMute)
 // Copyright (C) 2017 fincs
-// Copyright (C) 2023-2026 Antonio Niño Díaz
+// Copyright (C) 2023-2027 Antonio Niño Díaz
 
 #include <stdlib.h>
 #include <string.h>
@@ -17,9 +17,9 @@ bool __dsimode;
 bool __debugger_unit;
 
 // VRAM and IWRAM linkerscripts don't use TWL sections, so let the crt0 tell
-// __libnds_crt0() if they are needed or not.
-ARM_CODE __attribute__((noreturn))
-void __libnds_crt0(bool load_twl_sections)
+// __libnds_crt2() if they are needed or not.
+__attribute__((noreturn))
+void __libnds_crt2(bool is_dsi_mode, bool is_debugger_unit)
 {
     // Clear BSS section
     // -----------------
@@ -28,36 +28,11 @@ void __libnds_crt0(bool load_twl_sections)
     extern char __bss_size__[];
     memset(__bss_start__, 0, (size_t)__bss_size__);
 
-    // Synchronize with the ARM9
-    // -------------------------
+    // Save DSi mode and debugger flags to RAM after clearing BSS
+    // ----------------------------------------------------------
 
-    while ((REG_IPC_SYNC & 0xF) != 0x0); // Wait until ARM9 sends 0x0
-    REG_IPC_SYNC = 0x9 << 8; // Send 0x9 to the ARM9
-    while ((REG_IPC_SYNC & 0xF) != 0xA); // Wait until ARM9 sends 0xA
-    REG_IPC_SYNC = 0xB << 8; // Send 0xB to the ARM9
-    while ((REG_IPC_SYNC & 0xF) != 0xC); // Wait until ARM9 sends 0xC
-    REG_IPC_SYNC = 0xD << 8; // Send 0xD to the ARM9
-
-    // Wait until the ARM9 changes the previously sent 0xC. In place of that
-    // 0xC, it will send the result of reading SCFG_A9ROM
-
-    uint8_t arm9_flags;
-    while (1)
-    {
-        arm9_flags = REG_IPC_SYNC & 0xF;
-        if (arm9_flags != 0xC)
-            break;
-    }
-
-    // The final handshake with the ARM9 is done at the end of __libnds_crt0()
-
-    __debugger_unit = arm9_flags & BIT(0);
-
-    // If TWL sections aren't loaded, block DSi features
-    if (load_twl_sections && (arm9_flags & BIT(1)))
-        __dsimode = true;
-    else
-        __dsimode = false;
+    __debugger_unit = is_debugger_unit;
+    __dsimode = is_dsi_mode;
 
     // Before letting the ARM9 complete its setup, load twl sections
     // -------------------------------------------------------------

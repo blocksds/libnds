@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: Zlib
+//
+// Copyright (C) 2026-2027 Antonio Niño Díaz
+
+#include <nds/ipc.h>
+#include <nds/system.h>
+#include <nds/memory.h>
+
+__attribute__((noreturn))
+void __libnds_crt2(bool is_dsi_mode, bool is_debugger_unit);
+
+// Important: Anything in the crt1 section must only use things from the
+// crt1 until the ARM7 binary is relocated.
+#define CRT1_CODE __attribute__((__section__(".crt1.text." __FILE__ "." LIBNDS_STRINGIFY(__LINE__))))
+
+__attribute__((always_inline))
+static inline bool CRT1_CODE(is_in_vram_or_wram)(const char *ptr)
+{
+    uintptr_t addr = (uintptr_t)ptr;
+
+    uintptr_t vram_base = (uintptr_t)VRAM;
+    uintptr_t vram_end = vram_base + (256 * 1024); // VRAM C and D
+
+    if ((addr >= vram_base) && (addr < vram_end))
+        return true;
+
+    extern char __iwram_start[];
+    extern char __iwram_top[];
+
+    uintptr_t wram_base = (uintptr_t)__iwram_start;
+    uintptr_t wram_end = (uintptr_t)__iwram_top;
+
+    if ((addr >= wram_base) && (addr < wram_end))
+        return true;
+
+    return false;
+}
+
+__attribute__((always_inline))
+static inline void CRT1_CODE(crt1_memcpy_32)(char *dst, const char *src, size_t size)
+{
+    const uint32_t *s = (const uint32_t *)src;
+    uint32_t *d = (uint32_t *)dst;
+
+    size = (size + 3) & ~3; // Round up to 32 bits
+
+    while (size != 0)
+    {
+        *d++ = *s++;
+        size -= 4;
+    }
+}
+
+__attribute__((noreturn))
+void CRT1_CODE(__libnds_crt1)(void)
+{
+    bool is_debugger_unit, is_dsi_mode;
+    bool running_from_main_ram;
+
+    extern char __arm7_lma__[];
+    running_from_main_ram = !is_in_vram_or_wram(__arm7_lma__);
+
+    // Synchronize with the ARM9
+    // -------------------------
+
+    while ((REG_IPC_SYNC & 0xF) != 0x0); // Wait until ARM9 sends 0x0
+    REG_IPC_SYNC = 0x9 << 8; // Send 0x9 to the ARM9
+    while ((REG_IPC_SYNC & 0xF) != 0xA); // Wait until ARM9 sends 0xA
+    REG_IPC_SYNC = 0xB << 8; // Send 0xB to the ARM9
+    while ((REG_IPC_SYNC & 0xF) != 0xC); // Wait until ARM9 sends 0xC
+    REG_IPC_SYNC = 0xD << 8; // Send 0xD to the ARM9
+
+    // Wait until the ARM9 changes the previously sent 0xC. In place of that
+    // 0xC, it will send the result of reading SCFG_A9ROM
+
+    uint8_t arm9_flags;
+    while (1)
+    {
+        arm9_flags = REG_IPC_SYNC & 0xF;
+        if (arm9_flags != 0xC)
+            break;
+    }
+
+    is_debugger_unit = arm9_flags & BIT(0);
+
+    // Block DSi features when booting from VRAM or WRAM
+    if (running_from_main_ram && (arm9_flags & BIT(1)))
+        is_dsi_mode = true;
+    else
+        is_dsi_mode = false;
+
+    // The final handshake with the ARM9 is done later
+
+    // Copy ARM7 binary from LMA to VMA (Main RAM to WRAM)
+    // ---------------------------------------------------
+
+    // This is only needed if the binary isn't in WRAM or VRAM. If the code is
+    // running from WRAM or VRAM already we shouldn't assume that NWRAM is
+    // available, so we pretend we're in DS mode.
+
+    if (running_from_main_ram)
+    {
+        extern char __arm7_start__[];
+        extern char __arm7_size__[];
+        // Don't use memcpy(), it hasn't been loaded yet!
+        crt1_memcpy_32(__arm7_start__, __arm7_lma__, (size_t)__arm7_size__);
+    }
+
+    // Continue initializing the ARM7 from its final destination (WRAM or VRAM)
+    // ------------------------------------------------------------------------
+
+    __libnds_crt2(is_dsi_mode, is_debugger_unit);
+}

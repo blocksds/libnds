@@ -212,7 +212,7 @@ static void processArgv(char *heap_start)
 }
 
 ARM_CODE __attribute__((noreturn))
-void __libnds_crt0(void)
+void __libnds_crt1(void)
 {
     // Get information about the current console
     // -----------------------------------------
