@@ -147,10 +147,14 @@ s16 keyboardGetKey(int x, int y)
         return NOKEY;
 
     const KeyMap *keymap = curKeyboard.mappings[curKeyboard.state];
+
+    if (x < curKeyboard.offset_x || y < -curKeyboard.offset_y)
+        return NOKEY;
+
     x = (x - curKeyboard.offset_x) / curKeyboard.grid_width;
     y = (y + curKeyboard.offset_y) / curKeyboard.grid_height;
 
-    if (x < 0 || y < 0 || x >= keymap->width || y >= keymap->height)
+    if (x >= keymap->width || y >= keymap->height)
         return NOKEY;
 
     lastKey = keymap->keymap[x + y * keymap->width];
