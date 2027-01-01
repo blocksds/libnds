@@ -92,14 +92,14 @@ ipc_sync_retry:
         REG_IPC_SYNC = 0xB << 8;
     }
 
-    // Wait until the ARM9 changes the previously sent 0xC. In place of that
-    // 0xC, it will send the result of reading SCFG_A9ROM
+    // Wait until the ARM9 changes the previously sent 0xA. In place of that
+    // 0xA, it will send the result of reading SCFG_A9ROM
 
     uint8_t arm9_flags;
     while (1)
     {
         arm9_flags = REG_IPC_SYNC & 0xF;
-        if (arm9_flags != 0xC)
+        if (arm9_flags != 0xA)
             break;
         swiDelay(10);
     }
