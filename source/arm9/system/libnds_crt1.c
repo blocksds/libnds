@@ -3,7 +3,7 @@
 //
 // Copyright (C) 2009-2017 Dave Murphy (WinterMute)
 // Copyright (C) 2017 fincs
-// Copyright (C) 2023-2026 Antonio Niño Díaz
+// Copyright (C) 2023-2027 Antonio Niño Díaz
 
 #include <stdlib.h>
 #include <string.h>
@@ -302,6 +302,26 @@ ipc_sync_retry:
     // Send DSi mode and debugger unit flags to the ARM7 (bit 0 is debugger
     // flag, bit 1 is DSi mode flag)
     REG_IPC_SYNC = (is_dsi_mode << 9) | (is_debugger << 8);
+
+    if (is_dsi_mode)
+    {
+        while ((REG_IPC_SYNC & 0xF) != 0xF)
+            swiDelay(10);
+
+        *(uint32_t *)REG_MBK1 = ((uint32_t *)__DSiHeader->global_mbk_setting)[0];
+        *(uint32_t *)REG_MBK2 = ((uint32_t *)__DSiHeader->global_mbk_setting)[1];
+        *(uint32_t *)REG_MBK3 = ((uint32_t *)__DSiHeader->global_mbk_setting)[2];
+        *(uint32_t *)REG_MBK4 = ((uint32_t *)__DSiHeader->global_mbk_setting)[3];
+        *(uint32_t *)REG_MBK5 = ((uint32_t *)__DSiHeader->global_mbk_setting)[4];
+
+        REG_MBK6 = __DSiHeader->arm9_mbk_setting[0];
+        REG_MBK7 = __DSiHeader->arm9_mbk_setting[1];
+        REG_MBK8 = __DSiHeader->arm9_mbk_setting[2];
+
+        COMPILER_MEMORY_BARRIER();
+
+        REG_IPC_SYNC = 0xF << 8;
+    }
 
     // Wait until ARM7 sends 0x7 to know it is ready to enter main()
     while ((REG_IPC_SYNC & 0xF) != 0x7);

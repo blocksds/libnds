@@ -4,6 +4,7 @@
 
 #include <nds/bios.h>
 #include <nds/ipc.h>
+#include <nds/nwram.h>
 #include <nds/system.h>
 #include <nds/memory.h>
 
@@ -113,6 +114,31 @@ ipc_sync_retry:
         is_dsi_mode = false;
 
     // The final handshake with the ARM9 is done later
+
+    // Setup NWRAM
+    // -----------
+
+    if (is_dsi_mode)
+    {
+        //REG_SCFG_EXT = __DSiHeader->scfg_ext_mask;
+
+        REG_SCFG_EXT |= SCFG_EXT_MBK_RAM | SCFG_EXT_SCFG_MBK_REG;
+        REG_SCFG_CLK |= SCFG_CLK_NWRAM;
+
+        // Allow access to all MBK registers
+        REG_MBK9 = __DSiHeader->mbk9_wramcnt_setting;
+
+        REG_MBK6 = __DSiHeader->arm7_mbk_setting[0];
+        REG_MBK7 = __DSiHeader->arm7_mbk_setting[1];
+        REG_MBK8 = __DSiHeader->arm7_mbk_setting[2];
+
+        COMPILER_MEMORY_BARRIER();
+
+        REG_IPC_SYNC = 0xF << 8;
+
+        while ((REG_IPC_SYNC & 0xF) != 0xF)
+            swiDelay(10);
+    }
 
     // Copy ARM7 binary from LMA to VMA (Main RAM to WRAM)
     // ---------------------------------------------------
