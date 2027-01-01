@@ -13,6 +13,7 @@
 #ifdef ARM9
 #include <nds/arm9/cp15.h>
 #include "arm9/libnds_internal.h"
+#include "arm9/system/mpu_setup.h"
 #else
 #include "arm7/libnds_internal.h"
 #endif
@@ -96,7 +97,6 @@ ARM_CODE void _exit(int rc)
 
         // DTCM overlaps the bootstub, so we need to use a special assembler
         // routine to hand off execution to it.
-        void __libnds_mpu_jump_past_dtcm(VoidFn address);
         __libnds_mpu_jump_past_dtcm(bootcode->arm9reboot);
 #endif
 #ifdef ARM7
