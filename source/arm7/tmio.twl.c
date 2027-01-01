@@ -44,6 +44,12 @@ static void tmio1Isr(void) // SD/eMMC.
     if (g_sd_inserted != sd_inserted)
     {
         g_sd_inserted = sd_inserted;
+        if (!sd_inserted)
+        {
+            // For SDMMC_init to work after the card is reinserted, dev->type
+            // at minimum must be cleared.
+            SDMMC_deinit(0);
+        }
         fifoSendValue32(FIFO_SYSTEM, sd_inserted ? SDMMC_INSERT : SDMMC_REMOVE);
     }
 }

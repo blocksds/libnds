@@ -19,14 +19,23 @@
 
 #define DEFAULT_SECTORS_PER_PAGE    8 // Each sector is 512 bytes
 
+typedef enum {
+    FS_INFO_INDEX_DLDI,
+    FS_INFO_INDEX_DSI_SD,
+    FS_INFO_INDEX_DSI_NAND,
+    FS_INFO_INDEX_DSI_NAND2,
+    FS_INFO_INDEX_COUNT
+} fs_info_index_t;
+static_assert(FF_VOLUMES == FS_INFO_INDEX_COUNT);
+
 // Device: "fat:/"
-#define FF_NTR_VOLUMES 1
+#define FF_NTR_VOLUMES (FS_INFO_INDEX_DSI_SD)
 static FATFS fs_info[FF_NTR_VOLUMES] = { 0 };
 
 // Devices: "sd:/", "nand:/", "nand2:/"
 static FATFS TWL_BSS_VAR(fs_info_twl)[FF_VOLUMES - FF_NTR_VOLUMES] = { 0 };
 
-static inline FATFS* get_fs_info(size_t index)
+static inline FATFS* get_fs_info(fs_info_index_t index)
 {
     if (index >= FF_NTR_VOLUMES)
         return &fs_info_twl[index - FF_NTR_VOLUMES];
@@ -193,6 +202,17 @@ const char *fatGetDefaultDrive(void)
         return fat_drive;
 }
 
+static bool fatMountDrive(fs_info_index_t index, const char *path, bool report_error)
+{
+    FRESULT result = f_mount(get_fs_info(index), path, 1);
+    if (result == FR_OK || !report_error)
+    {
+        return true;
+    }
+    errno = fatfs_error_to_posix(result);
+    return false;
+}
+
 bool nandInit(bool read_only)
 {
     if (!isDSiMode())
@@ -209,16 +229,12 @@ bool nandInit(bool read_only)
 
     mount_attempted = true;
     nand_mounted = true;
-    FRESULT result = f_mount(get_fs_info(2), nand_drive, 1);
-    if (result != FR_OK)
+    if (!fatMountDrive(FS_INFO_INDEX_DSI_NAND, nand_drive, true))
     {
-        errno = fatfs_error_to_posix(result);
         nand_mounted = false;
     }
-    result = f_mount(get_fs_info(3), nand2_drive, 1);
-    if (result != FR_OK)
+    if (!fatMountDrive(FS_INFO_INDEX_DSI_NAND2, nand2_drive, true))
     {
-        errno = fatfs_error_to_posix(result);
         nand_mounted = false;
     }
     return nand_mounted;
@@ -305,18 +321,14 @@ bool fatInit(int32_t cache_size_pages, bool set_as_default_device)
         }
 
         // Try to initialize the internal SD slot
-        result = f_mount(get_fs_info(1), sd_drive, 1);
-        if ((result != FR_OK) && require_sd)
+        if (!fatMountDrive(FS_INFO_INDEX_DSI_SD, sd_drive, require_sd))
         {
-            errno = fatfs_error_to_posix(result);
             goto cleanup;
         }
 
         // Try to initialize DLDI
-        result = f_mount(get_fs_info(0), fat_drive, 1);
-        if ((result != FR_OK) && require_fat)
+        if (!fatMountDrive(FS_INFO_INDEX_DLDI, sd_drive, require_fat))
         {
-            errno = fatfs_error_to_posix(result);
             goto cleanup;
         }
 
@@ -331,10 +343,8 @@ bool fatInit(int32_t cache_size_pages, bool set_as_default_device)
     else
     {
         // On DS always require DLDI to initialize correctly.
-        result = f_mount(get_fs_info(0), fat_drive, 1);
-        if (result != FR_OK)
+        if (!fatMountDrive(FS_INFO_INDEX_DLDI, fat_drive, true))
         {
-            errno = fatfs_error_to_posix(result);
             goto cleanup;
         }
 
@@ -364,6 +374,15 @@ bool fatInit(int32_t cache_size_pages, bool set_as_default_device)
 cleanup:
     free(default_cwd);
     return false;
+}
+
+void TWL_FUNC(libnds_fatRemountSdDevice)(void)
+{
+    if (fat_initialized)
+    {
+        // Request a lazy remount of the SD drive.
+        f_mount(get_fs_info(FS_INFO_INDEX_DSI_SD), sd_drive, 0);
+    }
 }
 
 bool fatInitDefault(void)
@@ -404,4 +423,3 @@ int fatInitLookupCache(int fd, uint32_t max_buffer_size)
 
     return 0;
 }
-

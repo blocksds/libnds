@@ -20,6 +20,20 @@ void setTransferInputData(touchPosition *touch, u16 buttons);
 
 extern time_t *punixTime;
 
+// In diskio.c
+
+/**
+ * TMIO (DSi) SD card removal handler.
+ */
+void libnds_diskDeinitSdDevice(void);
+
+// In filesystem_setup.c
+
+/**
+ * TMIO (DSi) SD card insertion handler.
+ */
+void libnds_fatRemountSdDevice(void);
+
 // In syscalls_filesystem.c
 
 extern ssize_t (*stdin_fn_read)(int, void *, size_t);

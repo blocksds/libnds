@@ -128,6 +128,15 @@ DSTATUS disk_status(BYTE pdrv)
     return result;
 }
 
+void TWL_FUNC(libnds_diskDeinitSdDevice)(void)
+{
+    if (fs_initialized[DEV_SD])
+    {
+        fs_initialized[DEV_SD] = false;
+        cache_sector_invalidate(DEV_SD, 0, -1);
+    }
+}
+
 //-----------------------------------------------------------------------
 // Initialize a Drive
 //-----------------------------------------------------------------------

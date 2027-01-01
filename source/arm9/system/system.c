@@ -33,10 +33,12 @@ void systemValueHandler(u32 value, void *data)
             systemSleep();
             break;
         case SDMMC_INSERT:
+            libnds_fatRemountSdDevice();
             if (SDcallback)
                 SDcallback(1);
             break;
         case SDMMC_REMOVE:
+            libnds_diskDeinitSdDevice();
             if (SDcallback)
                 SDcallback(0);
             break;
