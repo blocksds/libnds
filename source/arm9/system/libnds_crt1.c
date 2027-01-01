@@ -271,12 +271,33 @@ void __libnds_crt1(void)
     // Synchronize with ARM7
     // ---------------------
 
-    REG_IPC_SYNC = 0x0 << 8; // Send 0x0 to the ARM7
-    while ((REG_IPC_SYNC & 0xF) != 0x9); // Wait until ARM7 sends 0x9
-    REG_IPC_SYNC = 0xA << 8; // Send 0xA to the ARM7
-    while ((REG_IPC_SYNC & 0xF) != 0xB); // Wait until ARM7 sends 0xB
-    REG_IPC_SYNC = 0xC << 8; // Send 0xC to the ARM7
-    while ((REG_IPC_SYNC & 0xF) != 0xD); // Wait until ARM7 sends 0xD
+    {
+ipc_sync_retry:
+
+        int countdown;
+
+        REG_IPC_SYNC = 0x8 << 8;
+
+        countdown = 1000;
+        while ((REG_IPC_SYNC & 0xF) != 0x9)
+        {
+            countdown--;
+            if (countdown == 0)
+                goto ipc_sync_retry;
+            swiDelay(10);
+        }
+
+        REG_IPC_SYNC = 0xA << 8;
+
+        countdown = 1000;
+        while ((REG_IPC_SYNC & 0xF) != 0xB)
+        {
+            countdown--;
+            if (countdown == 0)
+                goto ipc_sync_retry;
+            swiDelay(10);
+        }
+    }
 
     // Send DSi mode and debugger unit flags to the ARM7 (bit 0 is debugger
     // flag, bit 1 is DSi mode flag)

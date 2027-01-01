@@ -2,6 +2,7 @@
 //
 // Copyright (C) 2026-2027 Antonio Niño Díaz
 
+#include <nds/bios.h>
 #include <nds/ipc.h>
 #include <nds/system.h>
 #include <nds/memory.h>
@@ -63,12 +64,33 @@ void CRT1_CODE(__libnds_crt1)(void)
     // Synchronize with the ARM9
     // -------------------------
 
-    while ((REG_IPC_SYNC & 0xF) != 0x0); // Wait until ARM9 sends 0x0
-    REG_IPC_SYNC = 0x9 << 8; // Send 0x9 to the ARM9
-    while ((REG_IPC_SYNC & 0xF) != 0xA); // Wait until ARM9 sends 0xA
-    REG_IPC_SYNC = 0xB << 8; // Send 0xB to the ARM9
-    while ((REG_IPC_SYNC & 0xF) != 0xC); // Wait until ARM9 sends 0xC
-    REG_IPC_SYNC = 0xD << 8; // Send 0xD to the ARM9
+    {
+ipc_sync_retry:
+
+        int countdown;
+
+        countdown = 100;
+        while ((REG_IPC_SYNC & 0xF) != 0x8)
+        {
+            countdown--;
+            if (countdown == 0)
+                goto ipc_sync_retry;
+            swiDelay(10);
+        }
+
+        REG_IPC_SYNC = 0x9 << 8;
+
+        countdown = 100;
+        while ((REG_IPC_SYNC & 0xF) != 0xA)
+        {
+            countdown--;
+            if (countdown == 0)
+                goto ipc_sync_retry;
+            swiDelay(10);
+        }
+
+        REG_IPC_SYNC = 0xB << 8;
+    }
 
     // Wait until the ARM9 changes the previously sent 0xC. In place of that
     // 0xC, it will send the result of reading SCFG_A9ROM
@@ -79,6 +101,7 @@ void CRT1_CODE(__libnds_crt1)(void)
         arm9_flags = REG_IPC_SYNC & 0xF;
         if (arm9_flags != 0xC)
             break;
+        swiDelay(10);
     }
 
     is_debugger_unit = arm9_flags & BIT(0);
