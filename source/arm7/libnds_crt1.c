@@ -3,10 +3,11 @@
 // Copyright (C) 2026-2027 Antonio Niño Díaz
 
 #include <nds/bios.h>
-#include <nds/ipc.h>
 #include <nds/nwram.h>
 #include <nds/system.h>
 #include <nds/memory.h>
+
+#include "common/libnds_internal.h"
 
 __attribute__((noreturn))
 void __libnds_crt2(bool is_dsi_mode, bool is_debugger_unit);
@@ -65,53 +66,18 @@ void CRT1_CODE(__libnds_crt1)(void)
     // Synchronize with the ARM9
     // -------------------------
 
-    {
-ipc_sync_retry:
+    // The ARM7 doesn't have a cache so we can use the address at the main RAM
+    // mirror rather than the DSi uncached mirror.
+    volatile __TransferRegion *ipc = __transferRegionCrt0(false);
 
-        int countdown;
-
-        countdown = 100;
-        while ((REG_IPC_SYNC & 0xF) != 0x8)
-        {
-            countdown--;
-            if (countdown == 0)
-                goto ipc_sync_retry;
-            swiDelay(10);
-        }
-
-        REG_IPC_SYNC = 0x9 << 8;
-
-        countdown = 100;
-        while ((REG_IPC_SYNC & 0xF) != 0xA)
-        {
-            countdown--;
-            if (countdown == 0)
-                goto ipc_sync_retry;
-            swiDelay(10);
-        }
-
-        REG_IPC_SYNC = 0xB << 8;
-    }
-
-    // Wait until the ARM9 changes the previously sent 0xA. In place of that
-    // 0xA, it will send the result of reading SCFG_A9ROM
-
-    uint8_t arm9_flags;
-    while (1)
-    {
-        arm9_flags = REG_IPC_SYNC & 0xF;
-        if (arm9_flags != 0xA)
-            break;
+    while (ipc->crt0Magic != CRT0_MAGIC)
         swiDelay(10);
-    }
 
-    is_debugger_unit = arm9_flags & BIT(0);
+    while ((ipc->crt0Sync & CRT0_ARM9_DSI_DEBUGGER_FLAGS_READY) == 0)
+        swiDelay(10);
 
-    // Block DSi features when booting from VRAM or WRAM
-    if (running_from_main_ram && (arm9_flags & BIT(1)))
-        is_dsi_mode = true;
-    else
-        is_dsi_mode = false;
+    is_debugger_unit = ipc->crt0Sync & CRT0_ARM9_IS_DEBUGGER;
+    is_dsi_mode = ipc->crt0Sync & CRT0_ARM9_IS_DSI_MODE;
 
     // The final handshake with the ARM9 is done later
 
@@ -120,25 +86,34 @@ ipc_sync_retry:
 
     if (is_dsi_mode)
     {
-        //REG_SCFG_EXT = __DSiHeader->scfg_ext_mask;
+        if (running_from_main_ram)
+        {
+            //REG_SCFG_EXT = __DSiHeader->scfg_ext_mask;
 
-        REG_SCFG_EXT |= SCFG_EXT_MBK_RAM | SCFG_EXT_SCFG_MBK_REG;
-        REG_SCFG_CLK |= SCFG_CLK_NWRAM;
+            REG_SCFG_EXT |= SCFG_EXT_MBK_RAM | SCFG_EXT_SCFG_MBK_REG;
+            REG_SCFG_CLK |= SCFG_CLK_NWRAM;
 
-        // Allow access to all MBK registers
-        REG_MBK9 = __DSiHeader->mbk9_wramcnt_setting;
+            // Allow access to all MBK registers
+            REG_MBK9 = __DSiHeader->mbk9_wramcnt_setting;
 
-        REG_MBK6 = __DSiHeader->arm7_mbk_setting[0];
-        REG_MBK7 = __DSiHeader->arm7_mbk_setting[1];
-        REG_MBK8 = __DSiHeader->arm7_mbk_setting[2];
+            REG_MBK6 = __DSiHeader->arm7_mbk_setting[0];
+            REG_MBK7 = __DSiHeader->arm7_mbk_setting[1];
+            REG_MBK8 = __DSiHeader->arm7_mbk_setting[2];
 
-        COMPILER_MEMORY_BARRIER();
+            COMPILER_MEMORY_BARRIER();
+        }
 
-        REG_IPC_SYNC = 0xF << 8;
+        ipc->crt0Sync |= CRT0_ARM7_MBK_SCFG_READY;
 
-        while ((REG_IPC_SYNC & 0xF) != 0xF)
+        while ((ipc->crt0Sync & CRT0_ARM9_MBK_SCFG_READY) == 0)
             swiDelay(10);
     }
+
+    // Block DSi features when booting from VRAM or WRAM
+    // -------------------------------------------------
+
+    if (!running_from_main_ram)
+        is_dsi_mode = false;
 
     // Copy ARM7 binary from LMA to VMA (Main RAM to WRAM)
     // ---------------------------------------------------

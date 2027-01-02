@@ -7,11 +7,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <nds/ipc.h>
+#include <nds/bios.h>
 #include <nds/system.h>
 #include <nds/memory.h>
 
 #include "common/cothread/threads.h"
+#include "common/libnds_internal.h"
 
 bool __dsimode;
 bool __debugger_unit;
@@ -89,12 +90,16 @@ void __libnds_crt2(bool is_dsi_mode, bool is_debugger_unit)
     // Tell the ARM9 we're fully setup
     // -------------------------------
 
-    // Send 0x7 to the ARM9 to tell it that we are ready to enter main().
-    REG_IPC_SYNC = 0x7 << 8;
+    // The ARM7 doesn't have a cache so we can use the address at the main RAM
+    // mirror rather than the DSi uncached mirror.
+    volatile __TransferRegion *ipc = __transferRegionCrt0(false);
 
-    // Wait until the ARM9 has read our message and it sends 0x7 to allow us
-    // to enter main().
-    while ((REG_IPC_SYNC & 0xF) != 0x7);
+    // Tell the ARM9 that we are ready to enter main().
+    ipc->crt0Sync |= CRT0_ARM7_FULLY_SETUP;
+
+    // Wait until the ARM9 has allows the ARM7 to enter main().
+    while ((ipc->crt0Sync & CRT0_ARM9_FULLY_SETUP) == 0)
+        swiDelay(10);
 
     // Start the thread scheduler
     // --------------------------

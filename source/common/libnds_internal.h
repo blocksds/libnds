@@ -32,8 +32,25 @@ typedef struct {
     char condition[88];
 } AssertionState;
 
+#define CRT0_MAGIC 0x426C6F636B734453 // "BlocksDS"
+
+#define CRT0_ARM9_IS_DEBUGGER                   BIT(0)
+#define CRT0_ARM9_IS_DSI_MODE                   BIT(1)
+
+#define CRT0_ARM9_DSI_DEBUGGER_FLAGS_READY      BIT(16)
+#define CRT0_ARM7_MBK_SCFG_READY                BIT(17)
+#define CRT0_ARM9_MBK_SCFG_READY                BIT(18)
+#define CRT0_ARM7_FULLY_SETUP                   BIT(19)
+#define CRT0_ARM9_FULLY_SETUP                   BIT(20)
+
 typedef struct __TransferRegion
 {
+    // Magic value written by the ARM9: CRT0_MAGIC
+    uint64_t crt0Magic;
+
+    // Space used by the crt0 to synchronize both CPUs
+    uint32_t crt0Sync;
+
     // Counter incremented by the ARM7 and read by the ARM9.
     time_t unixTime;
 
@@ -52,6 +69,16 @@ typedef struct __TransferRegion
 // TransferRegion struct is placed at address 0x2FFF000, so let's restrict the
 // maximum size to 0xC00 bytes.
 static_assert(sizeof(__TransferRegion) <= 0xC00, "Transfer region is too big");
+
+// This returns the location of the IPC struct while the crt0 runs and before
+// the MPU is enabled in the ARM9 (so the cache is disabled).
+static inline __TransferRegion volatile *__transferRegionCrt0(bool is_dsi_mode)
+{
+    if (is_dsi_mode)
+        return (__TransferRegion volatile *)0x0CFFF000;
+    else
+        return (__TransferRegion volatile *)0x02FFF000;
+}
 
 static inline __TransferRegion volatile *__transferRegion(void)
 {

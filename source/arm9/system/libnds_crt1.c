@@ -12,7 +12,6 @@
 #include <nds/arm9/video.h>
 #include <nds/bios.h>
 #include <nds/cothread.h>
-#include <nds/ipc.h>
 #include <nds/memory.h>
 #include <nds/system.h>
 
@@ -20,6 +19,7 @@
 #include "arm9/system/mpu_internal.h"
 #include "arm9/system/mpu_setup.h"
 #include "common/cothread/threads.h"
+#include "common/libnds_internal.h"
 
 bool __dsimode;
 bool __debugger_unit;
@@ -271,41 +271,23 @@ void __libnds_crt1(void)
     // Synchronize with ARM7
     // ---------------------
 
-    {
-ipc_sync_retry:
+    volatile __TransferRegion *ipc = __transferRegionCrt0(is_dsi_mode);
 
-        int countdown;
+    // Send DSi mode and debugger unit flags to the ARM7
+    ipc->crt0Sync = CRT0_ARM9_DSI_DEBUGGER_FLAGS_READY |
+                    (is_dsi_mode ? CRT0_ARM9_IS_DSI_MODE : 0) |
+                    (is_debugger ? CRT0_ARM9_IS_DEBUGGER : 0);
 
-        REG_IPC_SYNC = 0x8 << 8;
+    COMPILER_MEMORY_BARRIER();
 
-        countdown = 1000;
-        while ((REG_IPC_SYNC & 0xF) != 0x9)
-        {
-            countdown--;
-            if (countdown == 0)
-                goto ipc_sync_retry;
-            swiDelay(10);
-        }
+    ipc->crt0Magic = CRT0_MAGIC;
 
-        REG_IPC_SYNC = 0xA << 8;
-
-        countdown = 1000;
-        while ((REG_IPC_SYNC & 0xF) != 0xB)
-        {
-            countdown--;
-            if (countdown == 0)
-                goto ipc_sync_retry;
-            swiDelay(10);
-        }
-    }
-
-    // Send DSi mode and debugger unit flags to the ARM7 (bit 0 is debugger
-    // flag, bit 1 is DSi mode flag)
-    REG_IPC_SYNC = (is_dsi_mode << 9) | (is_debugger << 8);
+    // Setup NWRAM
+    // -----------
 
     if (is_dsi_mode)
     {
-        while ((REG_IPC_SYNC & 0xF) != 0xF)
+        while ((ipc->crt0Sync & CRT0_ARM7_MBK_SCFG_READY) == 0)
             swiDelay(10);
 
         *(uint32_t *)REG_MBK1 = ((uint32_t *)__DSiHeader->global_mbk_setting)[0];
@@ -320,16 +302,17 @@ ipc_sync_retry:
 
         COMPILER_MEMORY_BARRIER();
 
-        REG_IPC_SYNC = 0xF << 8;
+        ipc->crt0Sync |= CRT0_ARM9_MBK_SCFG_READY;
     }
 
-    // Wait until ARM7 sends 0x7 to know it is ready to enter main()
-    while ((REG_IPC_SYNC & 0xF) != 0x7);
+    // Wait until the ARM7 is fully setup
+    // ----------------------------------
 
-    // Send 0x7 to the ARM7 allow it to enter main(). 0x7 will always be a
-    // different value than the one we sent before (0 to 3), so we can always
-    // tell if the value in the register has changed.
-    REG_IPC_SYNC = 0x7 << 8;
+    // We can't setup the ARM9 sections until the ARM7 has fully relocated and
+    // it has populated argv from device list data (if needed).
+
+    while ((ipc->crt0Sync & CRT0_ARM7_FULLY_SETUP) == 0)
+        swiDelay(10);
 
     // Load code and data sections
     // ---------------------------
@@ -430,6 +413,11 @@ ipc_sync_retry:
     __dsimode = is_dsi_mode;
     __debugger_unit = is_debugger;
     current_model_masks = (const masks_t *)masks;
+
+    // Allow the ARM7 to enter main()
+    // ------------------------------
+
+    ipc->crt0Sync |= CRT0_ARM9_FULLY_SETUP;
 
     // Initialize ARM9 hardware
     // ------------------------
